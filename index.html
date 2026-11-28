@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pracownia gitarowa</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ctext y='19' font-size='18'%3E%F0%9F%8E%B8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M14.5 3.5l6 6M17.5 6.5l-6.8 6.8"/><path d="M10.7 13.3c-1.6-1.6-4.6-1.2-6.3.9-1.9 2.2-1.6 5.1.2 6.6 1.6 1.4 4.4 1.3 6.3-.6 1.9-1.9 1.4-5.3-.2-6.9z"/><circle cx="7.6" cy="16.6" r="1.3"/></svg><span>Pracownia gitarowa</span></div>
+  <nav class="seg" id="seg" aria-label="Wybór utworu"></nav>
+</div></header>
+<div class="sub"><div class="wrap">
+  <b id="subTitle">Moderato</b>
+  <a href="#jak-grac">Jak grać</a><a href="#adnotacje">Adnotacje</a><a href="#plan">Plan</a><a class="k" href="#metronom">Metronom</a><a href="#postepy">Postępy</a><a class="cta" href="#ocena">Oceń nagranie</a>
+</div></div>
+
+<main>
+<section class="band"><div class="wrap hero">
+  <div>
+    <div class="eyebrow" id="composer"></div>
+    <h1 id="title"></h1>
+    <p class="lead" id="lead"></p>
+    <div class="facts" id="facts"></div>
+    <div class="btns"><a class="pill" href="#ocena">Oceń nagranie</a><a class="pill ghost" href="#metronom">Metronom w tempie ćwiczenia</a></div>
+  </div>
+  <button class="shot" id="shot" aria-label="Powiększ nuty"><img id="scoreImg" alt="Nuty z adnotacjami nauczyciela" onerror="this.closest('.shot').classList.add('noimg')"><span>Powiększ nuty</span></button>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <div class="hd"><h2>Cztery rzeczy, od których zależy wszystko</h2><p>Zanim zagrasz pierwszy dźwięk, przeczytaj je raz. Każdy wynik oceny poniżej wraca do jednej z nich.</p></div>
+  <div class="keys" id="keys"></div>
+</div></section>
+
+<section class="band" id="jak-grac"><div class="wrap">
+  <div class="hd"><h2>Jak grać, takt po takcie</h2><p>Opis według nut i dopisków nauczyciela. Numery taktów liczone od pierwszego pełnego taktu.</p></div>
+  <div class="bars" id="bars"></div>
+</div></section>
+
+<section class="band alt" id="adnotacje"><div class="wrap">
+  <div class="hd"><h2>Co znaczą dopiski nauczyciela</h2><p>Ołówek i czerwony długopis z Twojej kopii nut, przetłumaczone na konkretne czynności.</p></div>
+  <div class="marks" id="marks"></div>
+</div></section>
+
+<section class="band" id="plan"><div class="wrap">
+  <div class="hd"><h2>Plan ćwiczeń</h2><p>Pięć etapów, od rozbioru na części do całości w tempie. Odhaczaj etapy, a zaznaczenia zostaną zapamiętane w tej przeglądarce.</p></div>
+  <div class="plan" id="planList"></div>
+</div></section>
+
+<section class="band dark" id="metronom"><div class="wrap met">
+  <div>
+    <h2>Metronom</h2>
+    <div class="bpm" style="margin-top:18px"><span id="bpmVal">60</span><small id="bpmUnit">♩ / min</small></div>
+    <div class="dots" id="dots"></div>
+    <p class="mute" id="metInfo"></p>
+  </div>
+  <div class="ctl">
+    <div class="row"><button class="icon" id="minus" aria-label="Wolniej">−</button><input type="range" id="bpmRange" min="30" max="160" value="60" aria-label="Tempo"><button class="icon" id="plus" aria-label="Szybciej">+</button></div>
+    <div class="row"><button class="pill" id="metToggle" style="flex:1">Start</button><button class="pill ghost" id="tap" style="color:#fff;box-shadow:inset 0 0 0 1px #636366">Wystukaj</button></div>
+    <label class="chk"><input type="checkbox" id="subOn"> Klikaj ósemki</label>
+    <div class="trn"><label class="chk"><input type="checkbox" id="trainOn"> Trener tempa</label><div class="row" style="gap:8px;font-size:15px;color:var(--mute)">+<input class="num" id="trStep" type="number" value="4" min="1" max="10" aria-label="Przyrost tempa">co<input class="num" id="trEvery" type="number" value="4" min="1" max="16" aria-label="Co ile taktów">takty, aż do<input class="num" id="trTarget" type="number" value="92" min="30" max="200" aria-label="Tempo docelowe"></div></div>
+    <div><div class="mute" style="font-size:15px;margin-bottom:8px">Dźwięki do strojenia (struny 6–1)</div><div class="tones" id="tones"></div></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="ocena"><div class="wrap">
+  <div class="hd"><h2>Oceń nagranie</h2><p>Wgraj nagranie z telefonu (Dyktafon, m4a, mp3, wav, także wideo). Analiza odbywa się w całości w przeglądarce, plik nigdzie nie jest wysyłany.</p></div>
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+    <h3>Upuść plik tutaj albo wybierz z urządzenia</h3>
+    <span class="mute" id="dropInfo">Utwór: Moderato</span>
+    <input type="file" id="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.webm" hidden>
+    <span class="pill">Wybierz nagranie</span>
+  </label>
+  <div class="row" style="margin-top:16px;justify-content:space-between">
+    <label class="chk" id="repWrap"><input type="checkbox" id="repeats" checked> Grałem z powtórkami</label>
+    <button class="pill ghost" id="recBtn">Nagraj tutaj</button>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="prog" id="prog"><i></i></div>
+  <div class="howto">
+    <div><b>Jak nagrywać</b>Telefon około metra od gitary, na stole, w cichym pokoju. Bez metronomu w głośniku, bo jego kliki zakłócą ocenę.</div>
+    <div><b>Od początku do końca</b>Zagraj cały utwór. Fragment też da się ocenić, ale numery taktów będą wtedy mniej trafne.</div>
+    <div><b>Co sprawdzam</b>Tempo i jego stałość, równość ósemek, zawahania, dynamikę, czystość brzmienia i strój. Bez nagrania nauczyciela nie porównuję konkretnych nut.</div>
+  </div>
+
+  <div class="res" id="res">
+    <div class="sum">
+      <div class="rings"><svg id="ringsSvg" viewBox="0 0 200 200"></svg><div class="c"><div><b id="total">0</b><br><span>na 100</span></div></div></div>
+      <div>
+        <div class="verdict" id="verdict"></div>
+        <p style="color:#a1a1a6" id="verdictSub"></p>
+        <div class="legend" id="legend" style="margin-top:20px"></div>
+        <div class="chips" id="chips" style="margin-top:18px"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Twoje nagranie</h3>
+      <div class="wave" id="wave"><canvas id="waveC"></canvas></div>
+      <div class="key"><span><i style="background:var(--bad)"></i>zatrzymanie / zawahanie</span><span><i style="background:var(--warn)"></i>przypadkowy akcent</span><span><i style="background:color-mix(in srgb,var(--acc) 30%,transparent)"></i>odcinek za szybko / za wolno</span></div>
+      <div class="player"><button class="icon" id="play" aria-label="Odtwórz">▶</button><span class="mute" id="ptime" style="font-variant-numeric:tabular-nums">0:00</span><select id="rate" aria-label="Prędkość odtwarzania"><option value="1">1×</option><option value="0.75">0,75×</option><option value="0.5">0,5×</option></select><span class="mute" style="font-size:13px">Kliknij falę, żeby przeskoczyć w dane miejsce.</span></div>
+      <audio id="audio" preload="auto"></audio>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Co poprawić najpierw</h3><div class="issues" id="issues"></div></div>
+      <div class="card"><h3>Co już działa</h3><div class="issues" id="goods"></div></div>
+    </div>
+    <div class="card"><h3>Pomiary</h3><div class="metrics" id="metrics"></div></div>
+    <div class="grid2">
+      <div class="card"><h3>Tempo w czasie</h3><div class="fig" id="tempoFig"></div><p class="mute" style="font-size:13px;margin-top:8px" id="tempoNote"></p></div>
+      <div class="card"><h3 id="dynTitle">Głośność w taktach</h3><div class="fig" id="dynFig"></div><p class="mute" style="font-size:13px;margin-top:8px" id="dynNote"></p></div>
+    </div>
+    <div class="card" id="aiCard" hidden>
+      <h3>Komentarz trenera AI</h3>
+      <p class="mute" style="font-size:15px;margin-bottom:14px">Claude dostaje pomiary, opis utworu i dopiski nauczyciela, a odpowiada jak nauczyciel gitary klasycznej: co jest najważniejsze przed następnym ćwiczeniem.</p>
+      <button class="pill" id="aiBtn">Poproś o komentarz</button>
+      <div class="ai" id="aiOut" style="margin-top:16px"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="postepy"><div class="wrap">
+  <div class="hd"><h2>Postępy</h2><p>Każda ocena tego utworu zapisuje się tutaj, w tej przeglądarce.</p></div>
+  <div class="hist"><div class="card"><div class="fig" id="histFig" style="height:200px"></div></div><div class="hl" id="histList"></div></div>
+</div></section>
+</main>
+
+<footer class="band alt foot"><div class="wrap">
+  <p><b>Jak działa ocena.</b> Strona wykrywa momenty uderzeń, liczy z nich tempo i jego wahania, równość ósemek, przerwy, głośność kolejnych dźwięków oraz wysokość dźwięków (strój względem A = 440 Hz i dźwięki spoza tonacji). Numery taktów są szacowane z liczby ósemek, więc traktuj je jako „około”. Nie oceniam palcowania ani konkretnych nut: do tego potrzebne będzie nagranie nauczyciela albo nuty w formacie MusicXML.</p>
+  <p>Nuty: zdjęcia Twoich kopii z dopiskami nauczyciela, do użytku na lekcjach.</p>
+</div></footer>
+
+<dialog id="lb"><form method="dialog"><button>Zamknij</button></form><img id="lbImg" alt="Nuty w powiększeniu"></dialog>
+
+<script src="analysis.js"></script>
+<script src="pieces.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

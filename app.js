@@ -1,0 +1,314 @@
+{
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 0) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+for (const P of Object.values(PIECES)) { P.num = l => l === 'przedtakt' ? 0 : parseInt(l); P.dynNames = DYN; }
+let P = PIECES.giuliani, last = null;
+
+/* ---------- utwór ---------- */
+$('seg').innerHTML = Object.values(PIECES).map(p => `<button data-id="${p.id}" aria-pressed="false">${p.tab}</button>`).join('');
+$('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { location.hash = b.dataset.id; } });
+function show(id) {
+  P = PIECES[id] || PIECES.giuliani;
+  document.documentElement.style.setProperty('--acc', P.acc);
+  document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === P.id));
+  $('subTitle').textContent = P.title;
+  $('composer').textContent = `${P.composer} (${P.years}) · ${P.sub}`;
+  $('title').textContent = P.title;
+  $('lead').textContent = P.lead;
+  $('facts').innerHTML = P.facts.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
+  $('shot').classList.remove('noimg'); $('shot').querySelector('span').textContent = 'Powiększ nuty'; $('scoreImg').src = P.img; $('lbImg').src = P.img;
+  $('keys').innerHTML = P.keys.map(([t, d], i) => `<div class="tile"><div class="n">${i + 1}</div><h3>${t}</h3><p>${d}</p></div>`).join('');
+  $('bars').innerHTML = P.bars.map(b => `<div class="bar"><div class="r"><small>${/^\d|^8/.test(b.r) ? 'takty' : ''}</small>${b.r}</div><div><h3>${b.t}</h3><div class="tags">${b.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div><p>${b.d}</p></div></div>`).join('');
+  $('marks').innerHTML = P.marks.map(([m, d]) => `<div class="mk"><b>${m}</b><span>${d}</span></div>`).join('');
+  renderPlan();
+  $('repWrap').style.display = P.hasRepeats ? '' : 'none';
+  $('dropInfo').textContent = `Utwór: ${P.title} (${P.composer})`;
+  metForPiece();
+  hideResults();
+  renderHist();
+}
+function route() { show((location.hash || '').slice(1)); }
+window.addEventListener('hashchange', () => { if (PIECES[location.hash.slice(1)]) route(); });
+$('shot').addEventListener('click', () => { if ($('shot').classList.contains('noimg')) return; try { $('lb').showModal(); } catch {} });
+$('scoreImg').addEventListener('error', () => { $('shot').querySelector('span').textContent = `Brak zdjęcia nut: dodaj plik ${P.img}`; });
+
+/* ---------- plan ---------- */
+function renderPlan() {
+  const done = store.get('gp.plan', {})[P.id] || [];
+  $('planList').innerHTML = P.plan.map((s, i) => `<div class="step${done[i] ? ' done' : ''}"><input type="checkbox" data-i="${i}" ${done[i] ? 'checked' : ''} aria-label="Etap ${i + 1} zrobiony"><div><h3>${i + 1}. ${s.n}</h3><p>${s.d}</p></div><button class="pill ghost" data-bpm="${s.bpm}">${P.unit} = ${s.bpm}</button></div>`).join('');
+}
+$('planList').addEventListener('change', e => {
+  const i = +e.target.dataset.i; const all = store.get('gp.plan', {}); const d = all[P.id] || []; d[i] = e.target.checked; all[P.id] = d; store.set('gp.plan', all);
+  e.target.closest('.step').classList.toggle('done', e.target.checked);
+});
+$('planList').addEventListener('click', e => { const b = e.target.closest('[data-bpm]'); if (b) { setBpm(+b.dataset.bpm); $('metronom').scrollIntoView({ behavior: 'smooth' }); } });
+
+/* ---------- metronom ---------- */
+let ctx = null;
+const ac = () => { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+const M = { on: false, bpm: 60, next: 0, beat: 0, sub: 0, bar: 0, timer: null, q: [] };
+function metForPiece() {
+  setBpm(P.start);
+  $('subOn').checked = P.met.subOn;
+  $('trTarget').value = P.target;
+  $('bpmUnit').textContent = `${P.unit} / min`;
+  $('metInfo').textContent = `${P.title}: metrum ${P.facts[0][1]}, docelowo ${P.unit} = ${P.target}, start z ${P.unit} = ${P.start}.`;
+  buildDots();
+}
+function buildDots() {
+  const n = P.met.beats, s = $('subOn').checked ? P.met.sub : 1; let h = '';
+  for (let b = 0; b < n; b++) for (let k = 0; k < s; k++) h += `<div class="dot${k ? ' s' : ''}${!b && !k ? ' first' : ''}" data-b="${b}" data-k="${k}"></div>`;
+  $('dots').innerHTML = h;
+}
+function setBpm(v) { M.bpm = Math.max(30, Math.min(200, Math.round(v))); $('bpmVal').textContent = M.bpm; $('bpmRange').value = M.bpm; }
+function click(t, kind) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = kind === 0 ? 1760 : kind === 1 ? 1180 : 880;
+  const v = kind === 2 ? 0.18 : 0.5;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.05);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.06);
+}
+function sched() {
+  const s = $('subOn').checked ? P.met.sub : 1;
+  while (M.next < ctx.currentTime + 0.12) {
+    const kind = M.sub ? 2 : M.beat ? 1 : 0;
+    click(M.next, kind); M.q.push({ t: M.next, b: M.beat, k: M.sub });
+    M.next += 60 / M.bpm / s;
+    if (++M.sub >= s) { M.sub = 0; if (++M.beat >= P.met.beats) { M.beat = 0; M.bar++; trainer(); } }
+  }
+}
+function trainer() {
+  if (!$('trainOn').checked) return;
+  const every = Math.max(1, +$('trEvery').value || 4), step = +$('trStep').value || 4, tgt = +$('trTarget').value || P.target;
+  if (M.bar % every === 0 && M.bpm < tgt) setBpm(Math.min(tgt, M.bpm + step));
+}
+function draw() {
+  if (!M.on) return;
+  let cur = null; while (M.q.length && M.q[0].t <= ctx.currentTime) cur = M.q.shift();
+  if (cur) document.querySelectorAll('.dot').forEach(d => d.classList.toggle('on', +d.dataset.b === cur.b && +d.dataset.k === cur.k));
+  requestAnimationFrame(draw);
+}
+$('metToggle').addEventListener('click', () => {
+  if (M.on) { M.on = false; clearInterval(M.timer); $('metToggle').textContent = 'Start'; document.querySelectorAll('.dot').forEach(d => d.classList.remove('on')); return; }
+  try { ac(); } catch { $('metInfo').textContent = 'Ta przeglądarka nie odtwarza dźwięku z tej strony.'; return; }
+  M.on = true; M.beat = 0; M.sub = 0; M.bar = 0; M.q = []; M.next = ctx.currentTime + 0.08;
+  M.timer = setInterval(sched, 25); sched(); requestAnimationFrame(draw); $('metToggle').textContent = 'Stop';
+});
+$('minus').addEventListener('click', () => setBpm(M.bpm - 2));
+$('plus').addEventListener('click', () => setBpm(M.bpm + 2));
+$('bpmRange').addEventListener('input', e => setBpm(+e.target.value));
+$('subOn').addEventListener('change', () => { buildDots(); M.sub = 0; });
+let taps = [];
+$('tap').addEventListener('click', () => { const t = performance.now(); taps = taps.filter(x => t - x < 3000); taps.push(t); if (taps.length > 2) { const d = (taps[taps.length - 1] - taps[0]) / (taps.length - 1); setBpm(60000 / d); } });
+const STR = [['E', 40], ['A', 45], ['D', 50], ['G', 55], ['H', 59], ['e', 64]];
+$('tones').innerHTML = STR.map(([n, m], i) => `<button data-m="${m}" aria-label="Struna ${6 - i}: ${n}">${n}</button>`).join('');
+$('tones').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const c = ac(); const f = 440 * 2 ** ((+b.dataset.m - 69) / 12);
+  const sr = c.sampleRate, len = sr * 3, buf = c.createBuffer(1, len, sr), d = buf.getChannelData(0), p = Math.round(sr / f), w = new Float32Array(p).map(() => Math.random() * 2 - 1);
+  for (let i = 0; i < len; i++) { const j = i % p, v = w[j]; d[i] = v * 0.45; w[j] = 0.4985 * (v + w[(j + 1) % p]); }
+  const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); s.start();
+});
+
+/* ---------- wczytanie i analiza ---------- */
+const toast = t => $('toast').textContent = t;
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) run(f); });
+$('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) run(f); e.target.value = ''; });
+let rec = null;
+$('recBtn').addEventListener('click', async () => {
+  if (rec) { rec.stop(); return; }
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const ch = []; rec = new MediaRecorder(st);
+    rec.ondataavailable = e => ch.push(e.data);
+    rec.onstop = () => { st.getTracks().forEach(t => t.stop()); rec = null; $('recBtn').textContent = 'Nagraj tutaj'; run(new Blob(ch, { type: ch[0]?.type || 'audio/webm' })); };
+    rec.start(); $('recBtn').textContent = '■ Zakończ nagrywanie'; toast('Nagrywam… Zagraj utwór i naciśnij „Zakończ nagrywanie”.');
+  } catch { toast('Mikrofon jest w tym widoku zablokowany. Nagraj utwór Dyktafonem w telefonie i wgraj plik powyżej.'); }
+});
+const prog = v => { $('prog').style.display = 'block'; $('prog').firstElementChild.style.width = Math.round(v * 100) + '%'; };
+async function run(file) {
+  toast('Wczytuję nagranie…'); prog(0.02); hideResults();
+  try {
+    const c = ac(); const raw = await file.arrayBuffer();
+    const buf = await new Promise((res, rej) => { const p = c.decodeAudioData(raw.slice(0), res, rej); if (p && p.then) p.then(res, rej); });
+    if (buf.duration > 420) throw new Error('Nagranie jest dłuższe niż 7 minut. Przytnij je do jednego wykonania utworu.');
+    const off = new OfflineAudioContext(1, Math.ceil(buf.duration * GA.SR), GA.SR);
+    const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+    const mono = (await off.startRendering()).getChannelData(0);
+    toast('Analizuję…');
+    const r = await GA.analyze(mono, P, { repeats: P.hasRepeats && $('repeats').checked, tick: v => new Promise(ok => { prog(0.05 + v * 0.95); setTimeout(ok, 0); }) });
+    r.file = file; last = r; toast(''); $('prog').style.display = 'none';
+    $('audio').src = URL.createObjectURL(file);
+    render(r); saveHist(r);
+  } catch (e) {
+    $('prog').style.display = 'none';
+    toast(e && e.message && /[ąęłóśżźćń]/i.test(e.message) ? e.message : 'Nie udało się odczytać tego pliku. Spróbuj formatu m4a, mp3 albo wav.');
+  }
+}
+function hideResults() { $('res').classList.remove('show'); $('aiOut').textContent = ''; }
+
+/* ---------- wskazówki ---------- */
+const tipFor = no => { for (const b of P.bars) { const m = b.r.replace('przedtakt', '0').match(/(\d+)(?:\D+(\d+))?/); if (!m) continue; const a = +m[1], z = +(m[2] || m[1]); if (no >= a && no <= z) return b; } return no === 0 ? P.bars[0] : null; };
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+const uniq = a => [...new Set(a)];
+const barList = a => { const u = uniq(a).slice(0, 6); return u.length ? (u.length > 1 ? 'takty ' : 'takt ') + u.join(', ') : ''; };
+function feedback(r) {
+  const I = [], G = [];
+  const add = (sev, h, p, tip) => I.push({ sev, h, p, tip });
+  const tp = r.tempoPct;
+  if (tp < 70) add(1, `Tempo: ${fmt(tp)}% docelowego`, `Grasz około ${P.unit} = ${fmt(r.bpm)}. To dobry etap nauki, o ile wszystko jest równe.`, `Podnoś tempo o 4 dopiero wtedy, gdy ocena ma co najmniej 85. Ustaw trener tempa od ${Math.round(r.bpm)} do ${Math.min(P.target, Math.round(r.bpm) + 12)}.`);
+  else if (tp > 110) add(2, `Za szybko: ${fmt(tp)}% docelowego tempa`, `Około ${P.unit} = ${fmt(r.bpm)}, a docelowo ${P.target}. W szybkim tempie najpierw gubi się równość i dynamika.`, `Zwolnij do ${P.unit} = ${P.target} i zagraj z metronomem.`);
+  else G.push(['Tempo', `Około ${P.unit} = ${fmt(r.bpm)}, czyli ${fmt(tp)}% docelowego.`]);
+  const stops = r.hes.filter(h => h.type === 'stop'), hes = r.hes.filter(h => h.type === 'hes');
+  if (r.hes.length) {
+    const bars = r.hes.map(h => h.bar === 'przedtakt' ? 'przedtakt' : h.bar);
+    const t = tipFor(r.hes[0].barNo);
+    add(stops.length ? 3 : 2, cap(`${stops.length ? `Zatrzymania (${stops.length})` : ''}${stops.length && hes.length ? ' i ' : ''}${hes.length ? `zawahania (${hes.length})` : ''}`), `Około: ${barList(bars)}. Puls się przerywa, a słuchacz traci wątek.`, `Zrób pętlę: takt przed, takt z zawahaniem i takt po, pięć razy w ${P.unit} = ${Math.max(P.start - 6, 36)}.${t ? ' Wskazówka do tego miejsca: ' + t.d : ''}`);
+  } else G.push(['Płynność', 'Bez zatrzymań i zawahań od początku do końca.']);
+  if (r.cv > 5 || Math.abs(r.drift) > 8) {
+    const dir = r.drift > 8 ? 'przyspieszasz' : r.drift < -8 ? 'zwalniasz' : '';
+    add(r.cv > 8 ? 3 : 2, dir ? `W trakcie utworu ${dir} (o ${fmt(Math.abs(r.drift))}%)` : `Tempo faluje (wahania ${fmt(r.cv, 1)}%)`, r.tempoSegs.length ? r.tempoSegs.map(s => `takty ${s.from}–${s.to}: ${s.dir > 0 ? 'szybciej' : 'wolniej'} o ${Math.abs(s.pct)}%`).join('; ') + '.' : 'Tempo zmienia się stopniowo przez cały utwór.', `Zagraj z metronomem na ${P.unit} = ${Math.round(r.bpm)}. Potem wyłączaj go co drugą frazę i sprawdzaj, czy po włączeniu jesteś nadal razem.`);
+  } else G.push(['Stałe tempo', `Wahania tylko ${fmt(r.cv, 1)}%, bez dryfu.`]);
+  if (r.gallop) add(2, 'Ósemki „galopują”', 'Na zmianę długa i krótka zamiast równych.', P.fix.gallop);
+  else if (r.evenMAD > 9) add(2, `Nierówne ósemki (średnio ±${fmt(r.evenMAD)}%)`, 'Ósemki różnią się długością bardziej, niż słychać to przy uważnym słuchaniu.', P.fix.even);
+  else if (!isNaN(r.evenMAD)) G.push(['Równe ósemki', `Średnie odchylenie ±${fmt(r.evenMAD)}%.`]);
+  if (!isNaN(r.longShort) && Math.abs(r.longShort - 2) > 0.3) add(2, `Proporcja ćwierćnuta–ósemka ${fmt(r.longShort, 1)} : 1 zamiast 2 : 1`, r.longShort < 2 ? 'Długa nuta jest za krótka i 6/8 zaczyna brzmieć jak triola albo walc.' : 'Długa nuta jest za długa i rytm robi się punktowany, marszowy.', 'Metronom na ósemki i licz „RAZ-i-a”: długa nuta trwa dwa kliki, krótka jeden. Klaszcz rytm taktów 1–2, potem zagraj.');
+  else if (!isNaN(r.longShort)) G.push(['Kołysanie 6/8', `Proporcja długa–krótka ${fmt(r.longShort, 1)} : 1.`]);
+  const failed = r.dynChecks.filter(c => !c.ok);
+  if (failed.length) add(2, 'Plan dynamiki słabo słyszalny', failed.slice(0, 4).map(c => `t. ${c.bar} (${c.mark} po ${c.prevMark}): ${c.got > 0 ? '+' : ''}${fmt(c.got, 1)} dB`).join('; ') + '.', `${c0(failed[0])} ${P.fix.dyn}`);
+  else if (r.dynChecks.length) G.push(['Plan dynamiki', `Zmiany ${r.dynChecks.map(c => c.mark).join(', ')} są słyszalne we właściwych miejscach.`]);
+  else if (r.dynRange < P.dynTarget * 0.7) add(1, `Mała rozpiętość dynamiki (${fmt(r.dynRange)} dB)`, 'Dźwięki są prawie jednakowo głośne.', P.fix.dyn);
+  else G.push(['Dynamika', `Rozpiętość ${fmt(r.dynRange)} dB między cichszymi a głośniejszymi dźwiękami.`]);
+  if (r.spikes.length > 2) add(1, `Przypadkowe akcenty (${r.spikes.length})`, `Pojedyncze dźwięki wyskakują ponad otoczenie, około: ${barList(r.spikes.map(s => s.bar))}.`, 'Zwykle winny jest palec, który uderza z większej wysokości albo „szarpie”. Graj blisko strun, ruch z kłykcia, nie z całej dłoni.');
+  if (r.gapPct > P.gapOk) add(1, `Dziury w brzmieniu (${fmt(r.gapPct)}% przejść)`, 'Dźwięk gaśnie do ciszy, zanim zabrzmi następny.', P.fix.gaps);
+  if (!isNaN(r.tuneOff) && Math.abs(r.tuneOff) > 15) add(2, `Strój: ${r.tuneOff > 0 ? 'za wysoko' : 'za nisko'} o ok. ${fmt(Math.abs(r.tuneOff))} centów`, 'Cała gitara jest przesunięta względem A = 440 Hz.', 'Nastrój gitarę dźwiękami wzorcowymi w sekcji Metronom albo stroikiem w telefonie.');
+  else if (!isNaN(r.tuneSpread) && r.tuneSpread > 16) add(1, 'Niektóre dźwięki są nieczyste', `Rozrzut wysokości ok. ±${fmt(r.tuneSpread)} centów.`, 'Sprawdź strój pojedynczych strun. Dociskaj struny tuż przy metalowym progu, nie na środku pola, i bez nadmiernej siły, która podciąga dźwięk w górę.');
+  else if (!isNaN(r.tuneOff)) G.push(['Strój', `Odchylenie od A = 440 Hz ok. ${fmt(Math.abs(r.tuneOff))} centów.`]);
+  if (r.oob > 18) add(1, `Możliwe fałszywe dźwięki (${fmt(r.oob)}% wykrytych)`, r.oobBars.length ? `Najwięcej około: ${barList(r.oobBars)}.` : 'Rozrzucone po całym utworze.', 'To pomiar przybliżony: brzęczenie, przydźwięk sąsiedniej struny lub niedociśnięty dźwięk też go podnoszą. Sprawdź te takty powoli z nutami.');
+  const ratio = r.barsPlayed / r.barsExpected;
+  if (ratio < 0.8 || ratio > 1.25) add(0, `Liczba taktów: ok. ${Math.round(r.barsPlayed)} z ${r.barsExpected}`, ratio < 0.8 ? 'Wygląda na fragment albo grę bez powtórek.' : 'Wygląda na grę z dodatkowymi powtórkami.', P.hasRepeats ? 'Zaznacz lub odznacz „Grałem z powtórkami” i wgraj plik jeszcze raz, żeby numery taktów były trafniejsze.' : 'Numery taktów w ocenie traktuj wtedy orientacyjnie.');
+  I.sort((a, b) => b.sev - a.sev);
+  return { I, G };
+}
+const c0 = c => c ? (c.want > 0 ? `W takcie ${c.bar} ma być wyraźnie głośniej (${c.mark}), o około ${3 * c.want} dB.` : `W takcie ${c.bar} ma być ciszej (${c.mark}).`) : '';
+
+/* ---------- wyniki ---------- */
+const RC = ['#fa114f', '#a6ff00', '#00d8f0'];
+function render(r) {
+  $('res').classList.add('show');
+  const s = r.scores, vals = [s.rhythm, s.flow, s.sound], names = ['Rytm', 'Płynność', 'Brzmienie'], subs = ['tempo stałe, ósemki równe', 'bez zatrzymań i zawahań', 'dynamika, czystość, strój'];
+  $('ringsSvg').innerHTML = vals.map((v, i) => { const rr = 88 - i * 22, C = 2 * Math.PI * rr; return `<circle cx="100" cy="100" r="${rr}" fill="none" stroke="${RC[i]}" stroke-opacity=".22" stroke-width="18"/><circle cx="100" cy="100" r="${rr}" fill="none" stroke="${RC[i]}" stroke-width="18" stroke-linecap="round" stroke-dasharray="${C * Math.max(v, 1) / 100} ${C}" transform="rotate(-90 100 100)"/>`; }).join('');
+  $('total').textContent = s.total;
+  const v = s.total >= 90 ? 'Gotowe na lekcję' : s.total >= 75 ? 'Bardzo dobrze' : s.total >= 60 ? 'Dobry kierunek' : 'Wolniej i fragmentami';
+  $('verdict').textContent = v;
+  $('verdictSub').textContent = `${P.title} · ${fmt(r.duration / 60, 1)} min · ${P.unit} ≈ ${fmt(r.bpm)}`;
+  $('legend').innerHTML = vals.map((x, i) => `<div><i style="background:${RC[i]}"></i><div><div>${names[i]}</div><span>${subs[i]}</span></div><b>${x}</b></div>`).join('');
+  $('chips').innerHTML = [`tempo ${fmt(r.tempoPct)}% celu`, `${r.onsets.length} wykrytych uderzeń`, `ok. ${Math.round(r.barsPlayed)} taktów`].map(t => `<span class="chip">${t}</span>`).join('');
+  const { I, G } = feedback(r);
+  const col = ['var(--mute)', 'var(--warn)', 'var(--warn)', 'var(--bad)'];
+  $('issues').innerHTML = I.length ? I.slice(0, 6).map(x => `<div class="iss"><div class="ic" style="background:${col[x.sev]}">!</div><div><h4>${esc(x.h)}</h4><p>${esc(x.p)}</p>${x.tip ? `<div class="tip">${esc(x.tip)}</div>` : ''}</div></div>`).join('') : '<p class="empty">Nic istotnego do poprawy w mierzalnych parametrach. Teraz czas na nagranie dla nauczyciela.</p>';
+  $('goods').innerHTML = G.length ? G.map(([h, p]) => `<div class="iss"><div class="ic" style="background:var(--good)">✓</div><div><h4>${esc(h)}</h4><p>${esc(p)}</p></div></div>`).join('') : '<p class="empty">Jeszcze nic na zielono. Zwolnij i zagraj fragmentami.</p>';
+  const m = [
+    ['Tempo', `${P.unit} ${fmt(r.bpm)}`, `cel ${P.target}`], ['Wahania tempa', `${fmt(r.cv, 1)}%`, 'dobrze < 4%'], ['Dryf tempa', `${r.drift > 0 ? '+' : ''}${fmt(r.drift)}%`, 'od początku do końca'],
+    ['Równość ósemek', isNaN(r.evenMAD) ? '—' : `±${fmt(r.evenMAD)}%`, 'dobrze < 7%'], ['Zawahania', `${r.hes.length}`, 'przerwy w pulsie'], ['Rozpiętość dynamiki', `${fmt(r.dynRange)} dB`, `cel ≥ ${P.dynTarget} dB`],
+    ['Strój', isNaN(r.tuneOff) ? '—' : `${r.tuneOff > 0 ? '+' : ''}${fmt(r.tuneOff)} ct`, 'względem A = 440 Hz'], ['Dźwięki spoza tonacji', isNaN(r.oob) ? '—' : `${fmt(r.oob)}%`, 'przybliżone'], ['Czas', `${Math.floor(r.duration / 60)}:${String(Math.round(r.duration % 60)).padStart(2, '0')}`, `ok. ${Math.round(r.barsPlayed)} taktów`]
+  ];
+  if (!isNaN(r.longShort)) m.splice(4, 0, ['Długa : krótka', `${fmt(r.longShort, 2)} : 1`, 'cel 2 : 1']);
+  $('metrics').innerHTML = m.map(([a, b, c]) => `<div><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('');
+  drawWave(); drawTempo(); drawDyn();
+  sampleReady.then(s => { $('aiCard').hidden = !s; });
+}
+const colorOf = v => { const e = document.createElement('i'); e.style.color = `var(${v})`; $('wave').appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+function drawWave() {
+  const r = last; if (!r) return; const cv = $('waveC'), W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const acc = P.acc, bad = colorOf('--bad'), warn = colorOf('--warn'), ink = colorOf('--ink');
+  const db = r.frames.db, n = db.length, T = n * r.frames.hop, x = t => t / T * W;
+  for (const s of r.tempoSegs) { g.fillStyle = acc + '33'; g.fillRect(x(s.t0), 0, Math.max(2, x(s.t1) - x(s.t0)), H); }
+  g.fillStyle = acc;
+  for (let px = 0; px < W; px++) {
+    const a = Math.floor(px / W * n), b = Math.max(a + 1, Math.floor((px + 1) / W * n)); let mx = -120; for (let i = a; i < b; i++) mx = Math.max(mx, db[i]);
+    const q = Math.max(0, Math.min(1, (mx - r.floor) / (r.peakDb - r.floor + 1e-9))); const hh = Math.max(0.5, q * q * H * 0.46);
+    g.globalAlpha = 0.85; g.fillRect(px, H / 2 - hh, 1, hh * 2);
+  }
+  g.globalAlpha = 1;
+  for (const s of r.spikes) { g.fillStyle = warn; g.fillRect(x(s.t) - 1, 4, 3, 12); }
+  for (const h of r.hes) { g.fillStyle = bad; g.fillRect(x(h.t), H - 10, Math.max(3, x(h.t + h.len) - x(h.t)), 6); g.fillRect(x(h.t) - 1, 0, 2, H); }
+  const a = $('audio'); if (a.duration) { g.fillStyle = ink; g.fillRect(x(a.currentTime) - 1, 0, 2, H); }
+}
+$('wave').addEventListener('click', e => { const a = $('audio'), b = $('wave').getBoundingClientRect(); if (!last) return; const T = last.frames.db.length * last.frames.hop; a.currentTime = (e.clientX - b.left) / b.width * T; drawWave(); });
+$('play').addEventListener('click', () => { const a = $('audio'); a.paused ? a.play().catch(() => {}) : a.pause(); });
+$('audio').addEventListener('play', () => { $('play').textContent = '❚❚'; (function tk() { if ($('audio').paused) return; drawWave(); $('ptime').textContent = mmss($('audio').currentTime); requestAnimationFrame(tk); })(); });
+$('audio').addEventListener('pause', () => { $('play').textContent = '▶'; });
+$('rate').addEventListener('change', e => { const a = $('audio'); a.playbackRate = +e.target.value; a.preservesPitch = true; a.webkitPreservesPitch = true; });
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+function chart(el, build) { el.innerHTML = '<svg></svg>'; const s = el.firstChild; const d = () => { const W = s.clientWidth, H = s.clientHeight; if (W) s.innerHTML = build(W, H); }; d(); return d; }
+function drawTempo() {
+  const r = last, pts = r.curve.filter((_, i) => i % 2 === 0);
+  const vs = pts.map(p => p[1]).concat([P.target]), lo = Math.floor(Math.min(...vs) * 0.92), hi = Math.ceil(Math.max(...vs) * 1.06), t0 = pts[0][0], t1 = pts[pts.length - 1][0] || t0 + 1;
+  chart($('tempoFig'), (W, H) => {
+    const L = 36, B = 22, X = t => L + (t - t0) / (t1 - t0 || 1) * (W - L - 8), Y = v => 8 + (hi - v) / (hi - lo || 1) * (H - B - 8);
+    const ticks = [lo, Math.round((lo + hi) / 2), hi];
+    return ticks.map(v => `<line x1="${L}" x2="${W - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('') +
+      `<line x1="${L}" x2="${W - 8}" y1="${Y(P.target)}" y2="${Y(P.target)}" stroke="var(--acc)" stroke-dasharray="4 4"/><text x="${W - 10}" y="${Y(P.target) - 6}" text-anchor="end" style="fill:var(--acc)">cel ${P.target}</text>` +
+      `<polyline fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" points="${pts.map(p => `${X(p[0])},${Y(p[1])}`).join(' ')}"/>` +
+      `<text x="${L}" y="${H - 4}">${mmss(t0)}</text><text x="${W - 8}" y="${H - 4}" text-anchor="end">${mmss(t1)}</text>`;
+  });
+  $('tempoNote').textContent = `Linia przerywana to tempo docelowe. Płaska linia oznacza stałe tempo, a linia wznosząca się przyspieszanie.`;
+}
+function drawDyn() {
+  const r = last, bl = r.barLv; if (!bl.length) { $('dynFig').innerHTML = ''; return; }
+  const lvl = no => { if (!P.dyn) return null; let lv = P.dyn[0][1]; for (const [b, l] of P.dyn) if (no >= b) lv = l; return lv; };
+  const lo = Math.min(...bl.map(b => b.db)) - 2, hi = Math.max(...bl.map(b => b.db)) + 1;
+  $('dynTitle').textContent = P.dyn ? 'Dynamika: zagrana i zapisana' : 'Głośność w taktach';
+  chart($('dynFig'), (W, H) => {
+    const L = 8, B = 22, n = bl.length, bw = (W - L - 8) / n, Y = v => 8 + (hi - v) / (hi - lo || 1) * (H - B - 8);
+    let out = bl.map((b, i) => `<rect x="${L + i * bw + 1}" y="${Y(b.db)}" width="${Math.max(1, bw - 2)}" height="${H - B - Y(b.db)}" rx="2" fill="var(--acc)" opacity=".75"><title>Takt ${b.label}: ${fmt(b.db, 1)} dB</title></rect>`).join('');
+    if (P.dyn) {
+      const ys = bl.map(b => lvl(b.no)), mn = Math.min(...ys), mx = Math.max(...ys);
+      const Ye = v => 24 + (1 - (v - mn) / (mx - mn || 1)) * (H - B - 44);
+      out += `<polyline fill="none" stroke="var(--ink)" stroke-width="2" points="${bl.map((b, i) => `${L + i * bw},${Ye(ys[i])} ${L + (i + 1) * bw},${Ye(ys[i])}`).join(' ')}"/>`;
+      let prev = null; bl.forEach((b, i) => { const lv = ys[i]; if (lv !== prev && bw * 3 > 22) out += `<text x="${L + i * bw + 2}" y="${Ye(lv) - 5}" style="fill:var(--ink);font-style:italic;font-weight:600">${DYN[lv]}</text>`; prev = lv; });
+    }
+    const step = Math.ceil(n / Math.max(4, Math.floor(W / 40)));
+    out += bl.map((b, i) => i % step ? '' : `<text x="${L + i * bw + bw / 2}" y="${H - 5}" text-anchor="middle">${b.no || 'p'}</text>`).join('');
+    return out;
+  });
+  $('dynNote').textContent = P.dyn ? `Słupki to średnia głośność dźwięków w takcie, linia to dynamika z nut (p, mp, mf, f). Dobrze, gdy słupki idą w górę i w dół razem z linią.${isNaN(r.dynCorr) ? '' : ' Zgodność: ' + fmt(Math.max(0, r.dynCorr) * 100) + '%.'}` : 'Średnia głośność dźwięków w kolejnych taktach (wraz z powtórkami). Gwałtowne skoki to zwykle przypadkowe akcenty.';
+}
+let rz = null; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (last && $('res').classList.contains('show')) { drawWave(); drawTempo(); drawDyn(); } renderHist(); }, 120); });
+
+/* ---------- AI ---------- */
+const sampleReady = (window.claude && window.claude.use) ? window.claude.use('sample').catch(() => null) : Promise.resolve(null);
+$('aiBtn').addEventListener('click', async () => {
+  const s = await sampleReady; if (!s || !last) return;
+  const r = last, { I, G } = feedback(r);
+  const data = { utwor: `${P.composer} — ${P.title} (${P.sub})`, metrum: P.facts[0][1], tempo_docelowe: P.target, wynik: r.scores, tempo: Math.round(r.bpm), procent_celu: Math.round(r.tempoPct), wahania_tempa_proc: +r.cv.toFixed(1), dryf_proc: +r.drift.toFixed(1), odcinki_tempa: r.tempoSegs, rownosc_osemek_proc: +(r.evenMAD || 0).toFixed(1), galop: r.gallop, proporcja_dluga_krotka: isNaN(r.longShort) ? null : +r.longShort.toFixed(2), zawahania: r.hes.map(h => ({ takt: h.bar, typ: h.type, s: +h.len.toFixed(2) })), dynamika_rozpietosc_db: +r.dynRange.toFixed(1), kontrole_dynamiki: r.dynChecks, akcenty: r.spikes.map(x => x.bar), stroj_centy: isNaN(r.tuneOff) ? null : Math.round(r.tuneOff), poza_tonacja_proc: isNaN(r.oob) ? null : Math.round(r.oob), problemy: I.map(x => x.h), mocne_strony: G.map(x => x[0]) };
+  const prompt = `Jesteś wybitnym nauczycielem gitary klasycznej. Uczeń (dorosły) ćwiczy utwór i wgrał nagranie. Poniżej pomiary z automatycznej analizy (przybliżone, numery taktów szacowane), opis utworu i dopiski jego nauczyciela.\n\nOPIS UTWORU: ${P.lead}\nKLUCZOWE ZASADY: ${P.keys.map(k => k[0] + ': ' + k[1]).join(' | ')}\nDOPISKI NAUCZYCIELA: ${P.marks.map(m => m[0] + ' = ' + m[1]).join(' | ')}\nWSKAZÓWKI DO TAKTÓW: ${P.bars.map(b => b.r + ': ' + b.d).join(' | ')}\n\nPOMIARY (JSON): ${JSON.stringify(data)}\n\nNapisz po polsku, zwracając się do ucznia na „ty”, maksymalnie 180 słów, zwykłym tekstem bez nagłówków i bez markdown: 1) jedno zdanie, co brzmi dobrze; 2) dwie najważniejsze rzeczy do poprawy z konkretnym ćwiczeniem na najbliższe 15 minut (tempo metronomu, które takty, ile powtórzeń), powiązane z dopiskami nauczyciela; 3) jedno zdanie, kiedy podnieść tempo. Nie wymyślaj nut, których nie znasz. Pamiętaj, że pomiary są przybliżone.`;
+  $('aiBtn').disabled = true; $('aiOut').textContent = 'Myślę…';
+  try { const out = await s(prompt, { modelTier: 'default', onText: ({ text }) => { $('aiOut').textContent = text; } }); $('aiOut').textContent = out.text; }
+  catch (e) { $('aiOut').textContent = e && e.code === 'rate_limited' ? 'Za dużo zapytań. Spróbuj za chwilę.' : e && e.code === 'not_granted' ? 'Brak zgody na użycie Claude na tej stronie.' : 'Nie udało się uzyskać komentarza.'; if (e && e.code === 'not_granted') $('aiCard').hidden = true; }
+  $('aiBtn').disabled = false;
+});
+
+/* ---------- historia ---------- */
+function saveHist(r) { const h = store.get('gp.hist', {}); (h[P.id] = h[P.id] || []).push({ d: Date.now(), t: r.scores.total, r: r.scores.rhythm, f: r.scores.flow, s: r.scores.sound, b: Math.round(r.bpm) }); h[P.id] = h[P.id].slice(-60); store.set('gp.hist', h); renderHist(); }
+function renderHist() {
+  const h = (store.get('gp.hist', {})[P.id] || []);
+  if (!h.length) { $('histFig').innerHTML = '<p class="empty" style="padding:70px 0;text-align:center">Tu pojawi się wykres po pierwszej ocenie.</p>'; $('histList').innerHTML = '<p class="empty">Brak ocen tego utworu. Nagraj się telefonem i wgraj plik w sekcji „Oceń nagranie”.</p>'; return; }
+  const dt = d => new Date(d).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  $('histList').innerHTML = h.slice(-6).reverse().map(x => `<div><span>${dt(x.d)}</span><span class="mute">${P.unit} ${x.b}</span><b>${x.t}</b></div>`).join('');
+  chart($('histFig'), (W, H) => {
+    const L = 30, B = 22, n = h.length, X = i => L + (n === 1 ? (W - L) / 2 : i / (n - 1) * (W - L - 12)), Y = v => 10 + (100 - v) / 100 * (H - B - 10);
+    return [0, 50, 100].map(v => `<line x1="${L}" x2="${W - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('') +
+      `<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" points="${h.map((x, i) => `${X(i)},${Y(x.t)}`).join(' ')}"/>` +
+      h.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.t)}" r="4" fill="var(--acc)"><title>${dt(x.d)}: ${x.t}</title></circle>`).join('') +
+      `<text x="${X(n - 1)}" y="${Y(h[n - 1].t) - 10}" text-anchor="${n === 1 ? 'middle' : 'end'}" style="fill:var(--ink);font-weight:600">${h[n - 1].t}</text><text x="${L}" y="${H - 4}">ocena w kolejnych nagraniach</text>`;
+  });
+}
+route();
+}
