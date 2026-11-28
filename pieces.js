@@ -141,3 +141,91 @@ const PIECES = {
     }
   }
 };
+
+/* Czytelne nuty w notacji ABC (przepisane ze zdjęć; w razie rozbieżności rozstrzyga oryginał).
+   Giuliani i Horecki są w domenie publicznej. Ballady Bowersa nie przepisuję (prawo autorskie). */
+PIECES.giuliani.abc = `X:1
+M:3/4
+L:1/8
+K:C clef=treble-8
+%%score (1 2)
+%%barnumbers 1
+V:1 stem=up
+V:2 stem=down
+[V:1] !mf!!1!c4 c2 | !4!d4 d2 | !0!e2 f2 e2 | !4!d6 |
+[V:2] "_2"EGGGEG | "_2"B,GGGB,G | "_3"CGDGCG | "_2"B,GGGGG |
+[V:1] f4 !4!g2 | !0!e4 c2 | !4!d4 B2 | zcGE z2 |
+[V:2] DGGG"_2"B,G | "_3"CGGGEG | "_3"F"_2"AAADG | C4 C2 |
+[V:1] !4!d4 e2 | d6 | d2 f2 e2 | dGABc!4!d |
+[V:2] "_2"B,GGGCG | B,GGGGG | B,GDGCG | B,2 z2 z2 |
+[V:1] e4 !4!d2 | !1!c4 !4!d2 | !1!c4 B2 | zEGc z2 :|
+[V:2] CGGG"_2"B,^G | A,"_2"AAA"_1"F,"_3"F | "_3"G,"_2"EEEG,D | C4 C2 :|`;
+PIECES.giuliani.abcNote = 'Przepisane ze zdjęcia Twoich nut, z palcowaniem lewej ręki: nad nutami melodii, pod nutami akompaniamentu. Najmniej pewne miejsca to ostatnia ćwierćnuta melodii w takcie 1 (C, a może D) oraz ostatnie dwa dźwięki akompaniamentu w taktach 14 i 15 (F i D). W razie wątpliwości rozstrzyga oryginał.';
+PIECES.horecki.abc = `X:2
+M:6/8
+L:1/8
+K:C clef=treble-8
+%%score (1 2)
+%%barnumbers 1
+V:1 stem=up
+V:2 stem=down
+[V:1] G |: c2 c !4!dcd | e2 d c2 z | !1![eg]2[eg] [eg][df][ce] | !4!d3 z2 G |
+[V:2] z |: E2 E GEG | c2 G E2 z | x6 | G3 z3 |
+[V:1] c2 c !4!dcd | [ce]3 fe!4!d | c2 c {c}BAB |[1 c3 z2 :|[2 c3 z |: Bc |
+[V:2] E2 E GEG | x3 AGF | G2 G G,3 |[1 CGE C2 :|[2 CGEC |: z2 |
+[V:1] !4!d2 d dcB | c3 ceg | d2 d dcB | c3 GA[GB] |
+[V:2] [FG]2 [FG] [FG]3 | [EG]3 [EG]3 | [FG]2 [FG] [FG]3 | [EG]3 F2 F |
+[V:1] [ce]2 [ce] !4!dcd | [ce]3 fed | c2 c {c}BAB | c3 z :|
+[V:2] [EG]2 [EG] GEG | x3 AGF | G2 G G,3 | CGEC :|`;
+PIECES.horecki.abcNote = 'Przepisane ze zdjęcia Twoich nut. Najmniej pewne miejsca to wysokość basu pod przednutką w taktach 7 i 15 (G) i druga połowa taktu 12. W razie wątpliwości rozstrzyga oryginał.';
+PIECES.giuliani.abcNarrow = `X:1
+M:3/4
+L:1/8
+K:C clef=treble-8
+%%score (1 2)
+%%barnumbers 1
+V:1 stem=up
+V:2 stem=down
+[V:1] !mf!!1!c4 c2 | !4!d4 d2 |
+[V:2] "_2"EGGGEG | "_2"B,GGGB,G |
+[V:1] !0!e2 f2 e2 | !4!d6 |
+[V:2] "_3"CGDGCG | "_2"B,GGGGG |
+[V:1] f4 !4!g2 | !0!e4 c2 |
+[V:2] DGGG"_2"B,G | "_3"CGGGEG |
+[V:1] !4!d4 B2 | zcGE z2 |
+[V:2] "_3"F"_2"AAADG | C4 C2 |
+[V:1] !4!d4 e2 | d6 |
+[V:2] "_2"B,GGGCG | B,GGGGG |
+[V:1] d2 f2 e2 | dGABc!4!d |
+[V:2] B,GDGCG | B,2 z2 z2 |
+[V:1] e4 !4!d2 | !1!c4 !4!d2 |
+[V:2] CGGG"_2"B,^G | A,"_2"AAA"_1"F,"_3"F |
+[V:1] !1!c4 B2 | zEGc z2 :|
+[V:2] "_3"G,"_2"EEEG,D | C4 C2 :|`;
+PIECES.horecki.abcNarrow = `X:2
+M:6/8
+L:1/8
+K:C clef=treble-8
+%%score (1 2)
+%%barnumbers 1
+V:1 stem=up
+V:2 stem=down
+[V:1] G |: c2 c !4!dcd | e2 d c2 z |
+[V:2] z |: E2 E GEG | c2 G E2 z |
+[V:1] !1![eg]2[eg] [eg][df][ce] | !4!d3 z2 G |
+[V:2] x6 | G3 z3 |
+[V:1] c2 c !4!dcd | [ce]3 fe!4!d |
+[V:2] E2 E GEG | x3 AGF |
+[V:1] c2 c {c}BAB |[1 c3 z2 :|[2 c3 z |: Bc |
+[V:2] G2 G G,3 |[1 CGE C2 :|[2 CGEC |: z2 |
+[V:1] !4!d2 d dcB | c3 ceg |
+[V:2] [FG]2 [FG] [FG]3 | [EG]3 [EG]3 |
+[V:1] d2 d dcB | c3 GA[GB] |
+[V:2] [FG]2 [FG] [FG]3 | [EG]3 F2 F |
+[V:1] [ce]2 [ce] !4!dcd | [ce]3 fed |
+[V:2] [EG]2 [EG] GEG | x3 AGF |
+[V:1] c2 c {c}BAB | c3 z :|
+[V:2] G2 G G,3 | CGEC :|`;
+PIECES.horecki.barLabels = ['1', '2', '3', '4', '5', '6', '7', '8', '8', '', '9', '10', '11', '12', '13', '14', '15', '16'];
+PIECES.bowers.abc = null;
+PIECES.bowers.abcNote = 'Czytelnej wersji tej Ballady nie przepisuję, bo utwór Timothy’ego Bowersa jest chroniony prawem autorskim. Tutaj i w trybie nagrywania widać Twoją kopię nut z dopiskami.';

@@ -8,7 +8,7 @@ let P = PIECES.giuliani, last = null;
 
 /* ---------- utwór ---------- */
 $('seg').innerHTML = Object.values(PIECES).map(p => `<button data-id="${p.id}" aria-pressed="false">${p.tab}</button>`).join('');
-$('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { location.hash = b.dataset.id; } });
+$('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !rec) { closeRec(); location.hash = b.dataset.id; } });
 function show(id) {
   P = PIECES[id] || PIECES.giuliani;
   document.documentElement.style.setProperty('--acc', P.acc);
@@ -28,6 +28,8 @@ function show(id) {
   metForPiece();
   hideResults();
   renderHist();
+  if (!P.abc) view = 'photo'; else if (view === 'photo' && !show.touched) view = 'clean';
+  showScore();
 }
 function route() { show((location.hash || '').slice(1)); }
 window.addEventListener('hashchange', () => { if (PIECES[location.hash.slice(1)]) route(); });
@@ -118,17 +120,76 @@ const drop = $('drop');
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) run(f); });
 $('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) run(f); e.target.value = ''; });
-let rec = null;
-$('recBtn').addEventListener('click', async () => {
+/* ---------- nuty: czytelne (abcjs) i oryginał ---------- */
+let view = 'clean';
+function renderScore(el, big) {
+  const v = P.abc && window.ABCJS ? view : 'photo';
+  if (v === 'photo') {
+    el.innerHTML = `<img src="${P.img}" alt="Nuty: ${esc(P.title)}, kopia z dopiskami nauczyciela">`;
+    el.querySelector('img').addEventListener('error', () => { el.innerHTML = `<p class="empty">Brak zdjęcia nut (plik ${esc(P.img)}).</p>`; });
+    return;
+  }
+  const w = Math.max(260, el.clientWidth - 8), narrow = w < 640, scale = big ? (narrow ? 1.05 : 1.3) : (narrow ? 0.95 : 1.1);
+  el.innerHTML = '';
+  try { ABCJS.renderAbc(el, narrow ? P.abcNarrow : P.abc, { staffwidth: Math.floor(w / scale) - 30, responsive: 'resize', add_classes: true, paddingleft: 0, paddingright: 0, paddingtop: 4 });
+    if (P.barLabels) el.querySelectorAll('text.abcjs-bar-number').forEach((t, i) => { const l = P.barLabels[i]; if (l === '') t.remove(); else if (l) t.textContent = l; });
+  }
+  catch { el.innerHTML = `<img src="${P.img}" alt="Nuty: ${esc(P.title)}">`; }
+}
+function syncSeg() {
+  for (const id of ['scoreSeg', 'recSeg']) $(id).querySelectorAll('button').forEach(b => {
+    const clean = b.dataset.v === 'clean';
+    b.disabled = clean && !P.abc;
+    b.setAttribute('aria-pressed', String((P.abc ? view : 'photo') === b.dataset.v));
+  });
+}
+function showScore() {
+  syncSeg(); renderScore($('scoreBox'), false);
+  $('scoreNote').textContent = (P.abc && view === 'clean') || !P.abc ? P.abcNote : 'Twoja kopia nut z dopiskami nauczyciela. Kliknij zdjęcie w górnej części strony, żeby je powiększyć.';
+  if (!$('rec').hidden) renderScore($('recScore'), true);
+}
+for (const id of ['scoreSeg', 'recSeg']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; view = b.dataset.v; show.touched = true; showScore(); });
+
+/* ---------- tryb nagrywania: nuty na cały ekran ---------- */
+let rec = null, recT0 = 0, recTimer = null, wake = null;
+const recMsg = t => { $('recMsg').textContent = t; };
+async function openRec() {
+  $('rec').hidden = false; document.body.style.overflow = 'hidden';
+  $('recTitle').textContent = `${P.title} · ${P.composer}`;
+  recMsg(''); syncSeg(); renderScore($('recScore'), true); $('recScore').parentElement.scrollTop = 0;
+  try { wake = await navigator.wakeLock?.request('screen'); } catch { wake = null; }
+}
+function closeRec() {
+  if (rec) return;
+  $('rec').hidden = true; document.body.style.overflow = '';
+  try { wake && wake.release(); } catch {} wake = null;
+}
+async function toggleRec() {
   if (rec) { rec.stop(); return; }
+  recMsg('');
   try {
     const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const ch = []; rec = new MediaRecorder(st);
-    rec.ondataavailable = e => ch.push(e.data);
-    rec.onstop = () => { st.getTracks().forEach(t => t.stop()); rec = null; $('recBtn').textContent = 'Nagraj tutaj'; run(new Blob(ch, { type: ch[0]?.type || 'audio/webm' })); };
-    rec.start(); $('recBtn').textContent = '■ Zakończ nagrywanie'; toast('Nagrywam… Zagraj utwór i naciśnij „Zakończ nagrywanie”.');
-  } catch { toast('Mikrofon jest w tym widoku zablokowany. Nagraj utwór Dyktafonem w telefonie i wgraj plik powyżej.'); }
-});
+    rec.ondataavailable = e => { if (e.data.size) ch.push(e.data); };
+    rec.onstop = () => {
+      st.getTracks().forEach(t => t.stop()); rec = null; clearInterval(recTimer);
+      $('rec').classList.remove('on'); $('recGo').textContent = '● Nagrywaj'; $('recClose').disabled = false;
+      closeRec(); $('ocena').scrollIntoView();
+      run(new Blob(ch, { type: ch[0]?.type || 'audio/webm' }));
+    };
+    rec.start(1000); recT0 = Date.now();
+    $('rec').classList.add('on'); $('recGo').textContent = '■ Zakończ i oceń'; $('recClose').disabled = true;
+    const tick = () => { $('recStatus').textContent = `● Nagrywanie ${mmss((Date.now() - recT0) / 1000)}`; };
+    tick(); recTimer = setInterval(tick, 500);
+  } catch {
+    recMsg('Mikrofon jest tu niedostępny (na przykład w podglądzie w Claude albo bez zgody przeglądarki). Nagraj się telefonem, a nuty zostaną na ekranie. Potem wgraj plik w sekcji „Oceń nagranie”.');
+  }
+}
+document.querySelectorAll('[data-rec]').forEach(b => b.addEventListener('click', openRec));
+$('recGo').addEventListener('click', toggleRec);
+$('recClose').addEventListener('click', closeRec);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('rec').hidden) closeRec(); });
+document.addEventListener('visibilitychange', async () => { if (!$('rec').hidden && document.visibilityState === 'visible' && !wake) { try { wake = await navigator.wakeLock?.request('screen'); } catch {} } });
 const prog = v => { $('prog').style.display = 'block'; $('prog').firstElementChild.style.width = Math.round(v * 100) + '%'; };
 async function run(file) {
   toast('Wczytuję nagranie…'); prog(0.02); hideResults();
@@ -280,7 +341,7 @@ function drawDyn() {
   });
   $('dynNote').textContent = P.dyn ? `Słupki to średnia głośność dźwięków w takcie, linia to dynamika z nut (p, mp, mf, f). Dobrze, gdy słupki idą w górę i w dół razem z linią.${isNaN(r.dynCorr) ? '' : ' Zgodność: ' + fmt(Math.max(0, r.dynCorr) * 100) + '%.'}` : 'Średnia głośność dźwięków w kolejnych taktach (wraz z powtórkami). Gwałtowne skoki to zwykle przypadkowe akcenty.';
 }
-let rz = null; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (last && $('res').classList.contains('show')) { drawWave(); drawTempo(); drawDyn(); } renderHist(); }, 120); });
+let rz = null; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (last && $('res').classList.contains('show')) { drawWave(); drawTempo(); drawDyn(); } renderHist(); showScore(); }, 150); });
 
 /* ---------- AI ---------- */
 const sampleReady = (window.claude && window.claude.use) ? window.claude.use('sample').catch(() => null) : Promise.resolve(null);

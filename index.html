@@ -17,7 +17,7 @@
 </div></header>
 <div class="sub"><div class="wrap">
   <b id="subTitle">Moderato</b>
-  <a href="#jak-grac">Jak grać</a><a href="#adnotacje">Adnotacje</a><a href="#plan">Plan</a><a class="k" href="#metronom">Metronom</a><a href="#postepy">Postępy</a><a class="cta" href="#ocena">Oceń nagranie</a>
+  <a class="k" href="#nuty">Nuty</a><a href="#jak-grac">Jak grać</a><a href="#adnotacje">Adnotacje</a><a href="#plan">Plan</a><a class="k" href="#metronom">Metronom</a><a href="#postepy">Postępy</a><a class="cta" href="#ocena">Oceń nagranie</a>
 </div></div>
 
 <main>
@@ -27,27 +27,33 @@
     <h1 id="title"></h1>
     <p class="lead" id="lead"></p>
     <div class="facts" id="facts"></div>
-    <div class="btns"><a class="pill" href="#ocena">Oceń nagranie</a><a class="pill ghost" href="#metronom">Metronom w tempie ćwiczenia</a></div>
+    <div class="btns"><button class="pill" data-rec>● Nagrywaj z nutami</button><a class="pill ghost" href="#nuty">Czytelne nuty</a><a class="pill ghost" href="#metronom">Metronom</a></div>
   </div>
   <button class="shot" id="shot" aria-label="Powiększ nuty"><img id="scoreImg" alt="Nuty z adnotacjami nauczyciela" onerror="this.closest('.shot').classList.add('noimg')"><span>Powiększ nuty</span></button>
 </div></section>
 
-<section class="band alt"><div class="wrap">
+<section class="band alt" id="nuty"><div class="wrap">
+  <div class="shd"><div><h2>Nuty</h2><p class="mute" id="scoreSub">Czytelna wersja do grania i oryginał z dopiskami nauczyciela.</p></div><div class="seg" id="scoreSeg" role="group" aria-label="Widok nut"><button data-v="clean">Czytelne</button><button data-v="photo">Oryginał z dopiskami</button></div></div>
+  <div class="paper" id="scoreBox"></div>
+  <div class="row" style="justify-content:space-between;margin-top:16px;align-items:flex-start"><p class="mute" style="font-size:14px;max-width:720px" id="scoreNote"></p><button class="pill" data-rec>● Nagrywaj z nutami na ekranie</button></div>
+</div></section>
+
+<section class="band"><div class="wrap">
   <div class="hd"><h2>Cztery rzeczy, od których zależy wszystko</h2><p>Zanim zagrasz pierwszy dźwięk, przeczytaj je raz. Każdy wynik oceny poniżej wraca do jednej z nich.</p></div>
   <div class="keys" id="keys"></div>
 </div></section>
 
-<section class="band" id="jak-grac"><div class="wrap">
+<section class="band alt" id="jak-grac"><div class="wrap">
   <div class="hd"><h2>Jak grać, takt po takcie</h2><p>Opis według nut i dopisków nauczyciela. Numery taktów liczone od pierwszego pełnego taktu.</p></div>
   <div class="bars" id="bars"></div>
 </div></section>
 
-<section class="band alt" id="adnotacje"><div class="wrap">
+<section class="band" id="adnotacje"><div class="wrap">
   <div class="hd"><h2>Co znaczą dopiski nauczyciela</h2><p>Ołówek i czerwony długopis z Twojej kopii nut, przetłumaczone na konkretne czynności.</p></div>
   <div class="marks" id="marks"></div>
 </div></section>
 
-<section class="band" id="plan"><div class="wrap">
+<section class="band alt" id="plan"><div class="wrap">
   <div class="hd"><h2>Plan ćwiczeń</h2><p>Pięć etapów, od rozbioru na części do całości w tempie. Odhaczaj etapy, a zaznaczenia zostaną zapamiętane w tej przeglądarce.</p></div>
   <div class="plan" id="planList"></div>
 </div></section>
@@ -79,7 +85,7 @@
   </label>
   <div class="row" style="margin-top:16px;justify-content:space-between">
     <label class="chk" id="repWrap"><input type="checkbox" id="repeats" checked> Grałem z powtórkami</label>
-    <button class="pill ghost" id="recBtn">Nagraj tutaj</button>
+    <button class="pill ghost" data-rec>● Nagraj tutaj, z nutami na ekranie</button>
   </div>
   <div class="toast" id="toast" role="status"></div>
   <div class="prog" id="prog"><i></i></div>
@@ -135,8 +141,18 @@
   <p>Nuty: zdjęcia Twoich kopii z dopiskami nauczyciela, do użytku na lekcjach.</p>
 </div></footer>
 
+<div class="rec" id="rec" hidden role="dialog" aria-modal="true" aria-label="Tryb nagrywania">
+  <div class="recbar">
+    <div class="rt"><b id="recTitle"></b><span id="recStatus" class="mute">Nuty zostają na ekranie przez cały czas nagrywania.</span></div>
+    <div class="seg" id="recSeg" role="group" aria-label="Widok nut"><button data-v="clean">Czytelne</button><button data-v="photo">Oryginał</button></div>
+    <div class="row" style="gap:8px"><button class="pill rgo" id="recGo">● Nagrywaj</button><button class="pill ghost" id="recClose">Zamknij</button></div>
+  </div>
+  <p class="recmsg" id="recMsg" role="status"></p>
+  <div class="recbody"><div class="paper big" id="recScore"></div></div>
+</div>
 <dialog id="lb"><form method="dialog"><button>Zamknij</button></form><img id="lbImg" alt="Nuty w powiększeniu"></dialog>
 
+<script src="abcjs-basic-min.js"></script>
 <script src="analysis.js"></script>
 <script src="pieces.js"></script>
 <script src="app.js"></script>

@@ -8,7 +8,9 @@ Strona do ćwiczenia trzech utworów na gitarę klasyczną:
 
 Dla każdego utworu strona zawiera:
 
-- nuty z dopiskami nauczyciela,
+- czytelne nuty przepisane ze zdjęcia (Giuliani i Horecki),
+- oryginał nut z dopiskami nauczyciela,
+- tryb nagrywania, w którym nuty są na całym ekranie przez cały czas gry,
 - wskazówki wykonawcze takt po takcie,
 - plan ćwiczeń,
 - metronom z trenerem tempa,
@@ -27,6 +29,7 @@ Strona działa w całości w przeglądarce. Nie potrzebuje serwera ani instalacj
 | `pieces.js` | treść o utworach: wskazówki, dopiski nauczyciela, plan, tempa, dynamika |
 | `analysis.js` | analiza nagrania: uderzenia, tempo, równość ósemek, zawahania, dynamika, strój |
 | `app.js` | działanie strony: przełącznik utworów, metronom, wczytywanie nagrań, wyniki, historia |
+| `abcjs-basic-min.js` | biblioteka [abcjs](https://github.com/paulrosen/abcjs) 6.4.4 do wyświetlania nut (licencja MIT, w pliku `abcjs-LICENSE.md`) |
 | `nuty/*.jpg` | zdjęcia nut |
 
 ## Wgranie na GitHub (ręcznie, przez przeglądarkę)
@@ -49,11 +52,30 @@ Repozytorium na darmowym koncie GitHub, z którego działa strona GitHub Pages, 
 
 Bezpieczniej nie wgrywać pliku `nuty/bowers.jpg`. Strona działa bez niego normalnie, a w miejscu zdjęcia pokazuje informację o brakującym pliku. Możesz też trzymać repozytorium jako prywatne (GitHub Pages dla prywatnych repozytoriów wymaga płatnego planu) albo zostawić u siebie lokalną kopię z kompletem nut.
 
+## Czytelne nuty
+
+W sekcji **Nuty** przełączasz widok: **Czytelne** albo **Oryginał z dopiskami**. Czytelne nuty są zapisane w `pieces.js` w notacji ABC (pola `abc` dla szerokiego ekranu i `abcNarrow` dla telefonu) i rysowane w przeglądarce przez abcjs.
+
+Przepisałem je ze zdjęć w niskiej rozdzielczości, więc w razie rozbieżności rozstrzyga oryginał. Najmniej pewne miejsca są wymienione pod nutami na stronie. Jeśli coś się nie zgadza, popraw w `pieces.js` daną nutę w obu wersjach: `abc` i `abcNarrow`.
+
+Ballady Bowersa nie przepisałem, bo utwór jest chroniony prawem autorskim. Dla niej strona pokazuje tylko zdjęcie nut.
+
+## Tryb nagrywania
+
+Przycisk **● Nagrywaj z nutami** (w nagłówku utworu, w sekcji Nuty i w sekcji Oceń nagranie) otwiera nuty na cały ekran:
+
+- **Nagrywaj** włącza mikrofon. Licznik czasu pokazuje, że nagranie trwa.
+- **Zakończ i oceń** zamyka tryb i od razu uruchamia ocenę.
+- Przełącznik **Czytelne / Oryginał** działa także w czasie nagrywania.
+- Ekran nie gaśnie w trakcie gry, jeśli przeglądarka na to pozwala (Wake Lock: Chrome, Safari od iOS 16.4).
+
+Jeśli mikrofon jest niedostępny, nuty i tak zostają na ekranie. Możesz wtedy nagrywać się telefonem i wgrać plik później.
+
 ## Jak używać oceny nagrania
 
 1. Nagraj cały utwór, np. Dyktafonem w telefonie. Telefon połóż około 1 m od gitary, w cichym pokoju. Metronom ma być wyłączony albo grać w słuchawkach.
 2. Wybierz utwór przełącznikiem w prawym górnym rogu.
-3. W sekcji **Oceń nagranie** wgraj plik (m4a, mp3, wav, także wideo) albo kliknij **Nagraj tutaj**. Na GitHub Pages przeglądarka zapyta o dostęp do mikrofonu.
+3. W sekcji **Oceń nagranie** wgraj plik (m4a, mp3, wav, także wideo) albo użyj trybu nagrywania z nutami na ekranie. Na GitHub Pages przeglądarka zapyta o dostęp do mikrofonu.
 4. Przy Giulianim i Horeckim zaznacz albo odznacz **Grałem z powtórkami**. Od tego zależy trafność numerów taktów.
 
 Ocena mierzy:
