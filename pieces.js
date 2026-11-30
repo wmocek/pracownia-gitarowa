@@ -229,3 +229,203 @@ V:2 stem=down
 PIECES.horecki.barLabels = ['1', '2', '3', '4', '5', '6', '7', '8', '8', '', '9', '10', '11', '12', '13', '14', '15', '16'];
 PIECES.bowers.abc = null;
 PIECES.bowers.abcNote = 'Czytelnej wersji tej Ballady nie przepisuję, bo utwór Timothy’ego Bowersa jest chroniony prawem autorskim. Tutaj i w trybie nagrywania widać Twoją kopię nut z dopiskami.';
+
+/* Nauka na pamięć: frazy (mm = numery taktów w czytelnych nutach liczone od 0, razem z przedtaktami i voltami),
+   zapamiętajki, powtarzające się takty i położenie linii na zdjęciu nut (w pikselach zdjęcia). */
+PIECES.giuliani.mem = {
+  phrases: [
+    { n: 'Fraza 1', bars: 'takty 1–4', first: 1, last: 4, mm: [0, 1, 2, 3], hook: 'Melodia wchodzi po schodkach: C, D, potem E–F–E i zatrzymuje się na D. Bas pod spodem: E, H, C–D–C, H.' },
+    { n: 'Fraza 2', bars: 'takty 5–8', first: 5, last: 8, mm: [4, 5, 6, 7], hook: 'Wyżej: F i G, potem E i C, D i H. Na końcu zjeżdżalnia w dół: C–G–E (palce a, m, i).' },
+    { n: 'Fraza 3', bars: 'takty 9–12', first: 9, last: 12, mm: [8, 9, 10, 11], hook: 'Jak fraza 1, ale o schodek wyżej: D–E, długie D, D–F–E. Na końcu schody w górę: G–A–H–C–D.' },
+    { n: 'Fraza 4', bars: 'takty 13–16', first: 13, last: 16, mm: [12, 13, 14, 15], hook: 'E–D, C–D, C–H, a w środku pojawia się Gis. Koniec to zjeżdżalnia z frazy 2, tylko w górę: E–G–C.' }
+  ],
+  same: [
+    { mm: [3, 9], c: '#0a84ff', t: 'Takty 4 i 10 są identyczne.' },
+    { mm: [7, 15], c: '#ff9f0a', t: 'Takty 8 i 16 to lustro: arpeggio C–G–E w dół, a na końcu E–G–C w górę.' }
+  ],
+  photo: { W: 640, H: 446, sys: [[60, 132], [154, 226], [246, 318], [340, 414]], left: 0.08, cut: 0.33 }
+};
+PIECES.horecki.mem = {
+  phrases: [
+    { n: 'Fraza 1', bars: 'przedtakt i takty 1–4', first: 0, last: 4, mm: [0, 1, 2, 3, 4], start: 2, hook: 'Przedtakt G, potem kołysanie „C–C, D–C–D”. Takt 2 schodzi E–D–C, w takcie 3 tercje zjeżdżają w dół, a w takcie 4 zatrzymanie na D, jak pytanie.' },
+    { n: 'Fraza 2', bars: 'takty 5–8 z zakończeniami', first: 5, last: 8, mm: [5, 6, 7, 8, 9, 10], hook: 'Zaczyna się tak samo jak takt 1! Potem seksty w dół F–E–D, w takcie 7 przednutka i H–A–H, a koniec na C to odpowiedź. Za pierwszym razem wracasz na początek, za drugim idziesz dalej.' },
+    { n: 'Fraza 3', bars: 'takty 9–12', first: 9, last: 12, mm: [11, 12, 13, 14], hook: 'Trzy razy D i schodki w dół D–C–H, potem C i wspinaczka C–E–G. Takt 11 to dokładnie takt 9, a w takcie 12 G–A–H prowadzi do taktu 13.' },
+    { n: 'Fraza 4', bars: 'takty 13–16', first: 13, last: 16, mm: [15, 16, 17, 18], hook: 'To już znasz! Takty 13–16 to prawie dokładnie takty 5–8 z drugim zakończeniem.' }
+  ],
+  same: [
+    { mm: [1, 5, 15], c: '#0a84ff', t: 'Takty 1, 5 i 13 zaczynają się tak samo (w takcie 13 z pełniejszymi akordami).' },
+    { mm: [6, 16], c: '#ff9f0a', t: 'Takty 6 i 14 są identyczne.' },
+    { mm: [7, 17], c: '#30b0c7', t: 'Takty 7 i 15 są identyczne, oba z przednutką.' },
+    { mm: [9, 18], c: '#bf5af2', t: 'Drugie zakończenie (takt 8) i takt 16 są identyczne.' },
+    { mm: [11, 13], c: '#34c759', t: 'Takty 9 i 11 są identyczne.' }
+  ],
+  photo: { W: 542, H: 377, sys: [[48, 112], [120, 188], [198, 266], [272, 340]], left: 0.07, cut: 0.32 }
+};
+PIECES.bowers.mem = {
+  phrases: [
+    { n: 'Linia 1', bars: 'takty 1–5', first: 1, last: 5, hook: 'Cichy początek (p sotto voce): melodia ósemkami nad długim basem C. Pierwszy górny dźwięk palcem i.' },
+    { n: 'Linia 2', bars: 'takty 6–10', first: 6, last: 10, hook: 'Teraz śpiewa bas (mf, szary nawias), a góra ciszej. Kulminacja f w takcie 8.' },
+    { n: 'Linia 3', bars: 'takty 11–15', first: 11, last: 15, hook: 'Palce m–i–m w takcie 12, potem znowu śpiewa bas: mp i crescendo do mf. B w basie w takcie 15.' },
+    { n: 'Linia 4', bars: 'takty 16–20', first: 16, last: 20, hook: 'f z czerwonym P na basie, potem ściszanie. W takcie 18 środkowe ósemki gra kciuk: p, p, p, p.' },
+    { n: 'Linia 5', bars: 'takty 21–26', first: 21, last: 26, hook: 'Ostatnie f, bas śpiewa (palec 4 na strunie 6), a–i–a, p–i–m, fermata i powolne wybrzmienie.' }
+  ],
+  same: [],
+  photo: { W: 494, H: 472, sys: [[44, 120], [122, 196], [198, 276], [278, 356], [358, 446]], left: 0.07, cut: 0.27 }
+};
+
+/* ---- Fernando Sor, Andante op. 31 nr 1 (domena publiczna) ---- */
+{
+const _b = PIECES.bowers; delete PIECES.bowers;
+PIECES.sor = {
+  id: 'sor', tab: 'Sor', title: 'Andante', composer: 'Fernando Sor', years: '1778–1839', sub: 'op. 31 nr 1', img: 'nuty/sor.jpg', acc: '#1d8a5a',
+  lead: 'Spokojne Andante w 3/4: śpiewna melodia na górze, długie basy pod spodem, a w części B także środkowy głos. Dwie części po 16 taktów (A i B), każda z powtórką. Zadanie od nauczyciela na zielonej karteczce: „Uważaj na półnuty (na czerwono)” i „2 linie na pamięć”.',
+  facts: [['Metrum', '3/4'], ['Tempo docelowe', '♩ = 80 (Andante)'], ['Takty', 'przedtakt + 32, z powtórkami'], ['Zadanie', '2 linie na pamięć']],
+  target: 80, start: 56, unit: '♩', epb: 1, epbar: 3, maxGap: 2, startPos: 2, longShort: false,
+  met: { beats: 3, sub: 2, subOn: false },
+  pcs: [0, 2, 4, 5, 7, 9, 11, 6], dynTarget: 9, gapOk: 18, hasRepeats: true,
+  dyn: [[1, 3], [13, 4], [15, 3], [29, 4], [31, 1.5]],
+  seq: rep => { const A = range(1, 16), B = range(17, 32); return rep ? ['przedtakt'].concat(A, A, B, B) : ['przedtakt'].concat(A, B); },
+  keys: [
+    ['Półnuty trwają dwie pełne miary', 'Tak mówi zielona karteczka i czerwone kółka. Na każdej zakreślonej półnucie licz „raz, dwa” i nie podnoś palca. Następny dźwięk wchodzi dokładnie na „trzy”, ani chwili wcześniej.'],
+    ['Na górze melodia, pod spodem bas', 'Melodia (laseczki w górę) śpiewa. Bas (ćwierćnuty z kropką i półnuty z kropką) brzmi przez cały takt. Nie tłum basu, gdy grasz melodię.'],
+    ['Trzymaj chwyt C', 'Klamry z literą „C” nad taktami to miejsca, w których wszystkie dźwięki należą do akordu C-dur. Ułóż chwyt C i trzymaj palce na strunach przez całą klamrę. Na końcu części A nauczyciel dopisał jeszcze „trzymaj palce”.'],
+    ['Fraza jak zdanie', 'Cztery takty to jedno zdanie. Linia 2 i linia 4 narastają (crescendo) do f w taktach 13 i 29, a potem uspokajają się do końca. Andante znaczy „idąc”: spokojny krok, nie wleczenie się.']
+  ],
+  bars: [
+    { r: '1–4', t: 'Pierwsze zdanie', tags: ['Rytm', 'Lewa ręka'], d: 'Przedtakt G na „trzy”, delikatnie (mf). Długie E (czerwone kółko) trwa dwie miary, potem C. Takt 2: G–C–E nad basem E, cały czas chwyt C. Takt 3: wysokie G–F–D palcami 4–1–4. Takt 4: długie H (czerwone kółko) nad basem F palcem 3, a na „trzy” G.' },
+    { r: '5–8', t: 'Odpowiedź', tags: ['Rytm', 'Dynamika'], d: 'Długie G (czerwone kółko), potem C. Takt 6: C–H–C, a bas schodzi po schodkach E–D–C. Takt 7: długie D palcem 4 nad basem H (palec 2), a w środku G, G. Takt 8 to tylko G–G–G, jak tykanie zegara: cicho, równo, bez basu.' },
+    { r: '9–12', t: 'Powrót i narastanie', tags: ['Lewa ręka', 'Dynamika'], d: 'Takty 9–10 to dokładnie początek utworu. Takt 11: zjazd po półtonach G–Fis–F palcami 4–2–1, każdy dźwięk czysto. Od taktu 11 crescendo (czerwona strzałka) przez D–H–G w takcie 12 aż do f.' },
+    { r: '13–16', t: 'Kulminacja i koniec części A', tags: ['Dynamika', 'Lewa ręka'], d: 'f w takcie 13: C i E nad E–G–C. Takt 14: A–D–H palcami 2 i 4 nad basem F palcem 3 (kreska po „3” oznacza, że palec zostaje). Takt 15: C i E nad C–E–G, „trzymaj palce”. Takt 16: samo C i pauza, potem powtórka od przedtaktu.' },
+    { r: '17–20', t: 'Część B: schody w dół', tags: ['Rytm', 'Frazowanie'], d: 'Przedtakt G. Każdy takt to ten sam dźwięk dwa razy: F–F, E–E, D–D, C–C, czyli długi i krótki. W środku zawsze pauza na „raz”, a G (półnuta) wchodzi na „dwa”, nie razem z melodią. Bas: D, C, F (palec 3), E. Ołówkiem nauczyciel dopisał palcowanie 1, 3, 1, 3.' },
+    { r: '21–24', t: 'Przejście', tags: ['Lewa ręka'], d: 'H–D nad basem D–F (palec 3), potem C–E nad E–C. Takty 23–24 są takie same jak 7–8: długie D nad H i zegar G–G–G.' },
+    { r: '25–28', t: 'Znowu początek', tags: ['Dynamika'], d: 'To dokładnie takty 9–12, z tym samym crescendo do f.' },
+    { r: '29–32', t: 'Zakończenie', tags: ['Dynamika', 'Prawa ręka'], d: 'f, ale inaczej niż w takcie 13: C–E–C nad E–C–E. Takt 30 jak takt 14, ale z diminuendo. Długie C (ćwierćnuta z kropką i łuk do taktu 32) nad C–E–G grane kciukiem (p, p, p). Ostatnie C i pauza, spokojnie.' }
+  ],
+  marks: [
+    ['Zielona karteczka', '„Uważaj na półnuty (na czerwono)” i „2 linie na pamięć”: dwie pierwsze linie, czyli takty 1–16, mają być zagrane z pamięci.'],
+    ['Czerwone kółka', 'Półnuty, które łatwo skrócić (takty 1, 4, 5, 9). Trzymaj je pełne dwie miary.'],
+    ['C z klamrą', 'Akord C-dur pod całą klamrą: ułóż chwyt i nie zdejmuj palców. To nasze odczytanie, potwierdź je z nauczycielem.'],
+    ['trzymaj palce', 'Takty 15–16: palce zostają na strunach do końca części A.'],
+    ['3 i kreska', 'Palec 3 zostaje w miejscu przez cały zaznaczony odcinek (takty 14 i 30).'],
+    ['Czerwona strzałka', 'Crescendo z taktu 12 do f w takcie 13.'],
+    ['p p p (takty 31–32)', 'Basy gra kciuk.'],
+    ['1 3 1 3 (część B)', 'Palcowanie dopisane ołówkiem w taktach 17–18.'],
+    ['Ep w ramce, 3.11.26', 'Data zadania. Skrót „Ep” jest też na innych utworach, więc dopytaj na lekcji, co znaczy.']
+  ],
+  plan: [
+    { n: 'Sam bas', bpm: 56, d: 'Całość tylko basami: każdy bas z kropką trwa cały takt. Słuchaj, czy nie gaśnie za wcześnie.' },
+    { n: 'Melodia z liczeniem', bpm: 56, d: 'Sama melodia, licząc na głos „raz, dwa, trzy”. Na czerwonych półnutach „raz, dwa” i dopiero na „trzy” następny dźwięk.' },
+    { n: 'Razem, po cztery takty', bpm: 60, d: 'Melodia z basem, jedno zdanie naraz. W części B pilnuj, żeby środkowe G wchodziło na „dwa”.' },
+    { n: 'Dwie linie na pamięć', bpm: 66, d: 'Zadanie z karteczki: takty 1–16 z pamięci. Użyj „Dziś ćwicz” i znikających nut.' },
+    { n: 'Całość z powtórkami', bpm: 80, d: 'Trener tempa od 66 do 80. Nagraj i oceń, zwłaszcza dynamikę mf i f.' }
+  ],
+  fix: {
+    even: 'Ćwierćnuty są nierówne. Licz na głos „raz, dwa, trzy” z metronomem na ćwierćnuty, a na półnutach trzymaj dwa kliknięcia.',
+    gallop: 'Ćwierćnuty układają się w długa–krótka. W 3/4 każda miara jest tak samo długa, liczy się „raz, dwa, trzy” równo jak zegar.',
+    dyn: 'Mało różnicy między mf a f w taktach 13 i 29. Zagraj takt 12 z wyraźnym crescendo, a takt 13 pełnym dźwiękiem, i od razu porównaj na wykresie.',
+    gaps: 'Półnuty i basy gasną, zanim minie ich czas. Trzymaj chwyt C i palce lewej ręki aż do następnego dźwięku, to właśnie znaczą czerwone kółka.'
+  }
+};
+PIECES.sor.abc = `X:5
+M:3/4
+L:1/4
+K:C clef=treble-8
+%%score (1 3 2)
+%%barnumbers 1
+V:1 stem=up
+V:3 stem=down
+V:2 stem=down
+[V:1] !mf!G | e2 c | G c e | !4!g !1!f !4!d | B2 G | G2 c | c B c | !4!d3 | z3 |
+[V:3] x | x3 | x3 | x3 | x3 | x3 | x3 | z G G | G G G |
+[V:2] z | C3 | E3 | D3 | "_3"F3 | E3 | E D C | "_2"B,3 | z3 |
+[V:1] e2 c | G c e | !4!g !2!^f !1!=f | !4!d B G | c2 e | !2!A !4!d B | c2 e | c z :|
+[V:3] x3 | x3 | x3 | x3 | x3 | x3 | x3 | x2 :|
+[V:2] C3 | E3 | !crescendo(!D3 | "_3"F3!crescendo)! | !f!E G C | "_3"F2 G | C E G | [CE] z :|
+[V:1] |: G | f2 f | e2 e | d2 d | c2 c | B2 !4!d | c2 e | !4!d3 | z3 |
+[V:3] |: x | z G2 | z G2 | z G2 | z G2 | z G2 | z G2 | z G G | G G G |
+[V:2] |: z | D3 | C3 | "_3"F3 | E3 | D2 "_3"F | E2 C | B,3 | z3 |
+[V:1] e2 c | G c e | !4!g !2!^f !1!=f | !4!d B G | c e c | !2!A !4!d B | c3- | c z :|
+[V:3] x3 | x3 | x3 | x3 | x3 | x3 | x3 | x2 :|
+[V:2] C3 | E3 | !crescendo(!D3 | "_3"F3!crescendo)! | !f!E C E | !diminuendo(!"_3"F2 G!diminuendo)! | C E G | C z :|`;
+PIECES.sor.abcNarrow = `X:5
+M:3/4
+L:1/4
+K:C clef=treble-8
+%%score (1 3 2)
+%%barnumbers 1
+V:1 stem=up
+V:3 stem=down
+V:2 stem=down
+[V:1] !mf!G | e2 c | G c e |
+[V:3] x | x3 | x3 |
+[V:2] z | C3 | E3 |
+[V:1] !4!g !1!f !4!d | B2 G |
+[V:3] x3 | x3 |
+[V:2] D3 | "_3"F3 |
+[V:1] G2 c | c B c |
+[V:3] x3 | x3 |
+[V:2] E3 | E D C |
+[V:1] !4!d3 | z3 |
+[V:3] z G G | G G G |
+[V:2] "_2"B,3 | z3 |
+[V:1] e2 c | G c e |
+[V:3] x3 | x3 |
+[V:2] C3 | E3 |
+[V:1] !4!g !2!^f !1!=f | !4!d B G |
+[V:3] x3 | x3 |
+[V:2] !crescendo(!D3 | "_3"F3!crescendo)! |
+[V:1] c2 e | !2!A !4!d B |
+[V:3] x3 | x3 |
+[V:2] !f!E G C | "_3"F2 G |
+[V:1] c2 e | c z :|
+[V:3] x3 | x2 :|
+[V:2] C E G | [CE] z :|
+[V:1] |: G | f2 f | e2 e |
+[V:3] |: x | z G2 | z G2 |
+[V:2] |: z | D3 | C3 |
+[V:1] d2 d | c2 c |
+[V:3] z G2 | z G2 |
+[V:2] "_3"F3 | E3 |
+[V:1] B2 !4!d | c2 e |
+[V:3] z G2 | z G2 |
+[V:2] D2 "_3"F | E2 C |
+[V:1] !4!d3 | z3 |
+[V:3] z G G | G G G |
+[V:2] B,3 | z3 |
+[V:1] e2 c | G c e |
+[V:3] x3 | x3 |
+[V:2] C3 | E3 |
+[V:1] !4!g !2!^f !1!=f | !4!d B G |
+[V:3] x3 | x3 |
+[V:2] !crescendo(!D3 | "_3"F3!crescendo)! |
+[V:1] c e c | !2!A !4!d B |
+[V:3] x3 | x3 |
+[V:2] !f!E C E | !diminuendo(!"_3"F2 G!diminuendo)! |
+[V:1] c3- | c z :|
+[V:3] x3 | x2 :|
+[V:2] C E G | C z :|`;
+PIECES.sor.barLabels = range(1, 16).concat([''], range(17, 32));
+PIECES.sor.abcNote = 'Przepisane z Twojego skanu, z palcowaniem z wydania: nad melodią i pod basem. Środkowy głos z części B (G na „dwa”) ma laseczki w dół. W razie wątpliwości rozstrzyga oryginał.';
+PIECES.sor.mem = {
+  target: [0, 1, 2, 3], targetTxt: 'Zadanie z karteczki: 2 linie na pamięć (takty 1–16).',
+  phrases: [
+    { n: 'Linia 1, początek', bars: 'przedtakt i takty 1–4', first: 0, last: 4, mm: [0, 1, 2, 3, 4], start: 2, sys: 0, hook: 'Przedtakt G, potem długie E (czerwone kółko!) i C. Wspinaczka G–C–E, wysoko G–F–D i długie H.' },
+    { n: 'Linia 1, koniec', bars: 'takty 5–8', first: 5, last: 8, mm: [5, 6, 7, 8], sys: 0, half: true, hook: 'Długie G, potem C–H–C, a bas schodzi po schodkach E–D–C. Długie D nad H i na koniec zegar G–G–G.' },
+    { n: 'Linia 2, początek', bars: 'takty 9–12', first: 9, last: 12, mm: [9, 10, 11, 12], sys: 1, hook: 'Start jak w takcie 1. W takcie 11 zjazd po półtonach G–Fis–F (palce 4–2–1), crescendo i D–H–G.' },
+    { n: 'Linia 2, koniec', bars: 'takty 13–16', first: 13, last: 16, mm: [13, 14, 15, 16], sys: 1, half: true, hook: 'f! C i E nad E–G–C, potem A–D–H, C i E nad C–E–G. Koniec: samo C i pauza.' },
+    { n: 'Linia 3, początek', bars: 'przedtakt i takty 17–20', first: 17, last: 20, mm: [17, 18, 19, 20, 21], start: 2, sys: 2, hook: 'Schody w dół, każdy dźwięk dwa razy: F–F, E–E, D–D, C–C. Środkowe G zawsze po pauzie.' },
+    { n: 'Linia 3, koniec', bars: 'takty 21–24', first: 21, last: 24, mm: [22, 23, 24, 25], sys: 2, half: true, hook: 'H–D, C–E, długie D nad H i znowu zegar G–G–G, jak w taktach 7–8.' },
+    { n: 'Linia 4, początek', bars: 'takty 25–28', first: 25, last: 28, mm: [26, 27, 28, 29], sys: 3, hook: 'To dokładnie takty 9–12!' },
+    { n: 'Linia 4, koniec', bars: 'takty 29–32', first: 29, last: 32, mm: [30, 31, 32, 33], sys: 3, half: true, hook: 'f: C–E–C nad E–C–E (inaczej niż w takcie 13!), A–D–H z diminuendo, długie C i spokojny koniec, basy kciukiem.' }
+  ],
+  same: [
+    { mm: [1, 9, 26], c: '#0a84ff', t: 'Takty 1, 9 i 25 są identyczne.' },
+    { mm: [2, 10, 27], c: '#5e5ce6', t: 'Takty 2, 10 i 26 są identyczne.' },
+    { mm: [7, 8, 24, 25], c: '#ff9f0a', t: 'Takty 7–8 i 23–24 są identyczne (długie D i zegar G–G–G).' },
+    { mm: [11, 12, 28, 29], c: '#30b0c7', t: 'Takty 11–12 i 27–28 są identyczne (zjazd G–Fis–F i crescendo).' },
+    { mm: [14, 31], c: '#ff375f', t: 'Takty 14 i 30 są identyczne.' }
+  ],
+  photo: { W: 1400, H: 1077, sys: [[126, 279], [356, 498], [591, 739], [826, 985]], left: 0.06, cut: [0.32, 0.21, 0.22, 0.14] }
+};
+PIECES.bowers = _b;
+}

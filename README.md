@@ -1,14 +1,16 @@
 # Pracownia gitarowa
 
-Strona do ćwiczenia trzech utworów na gitarę klasyczną:
+Strona do ćwiczenia czterech utworów na gitarę klasyczną i do nauki ich na pamięć:
 
 - **Mauro Giuliani** – *Moderato* (nr 18)
 - **Feliks Horecki** – *Amusement* op. 18 nr 10
+- **Fernando Sor** – *Andante* op. 31 nr 1
 - **Timothy Bowers** – *Ballad* (nr 12)
 
 Dla każdego utworu strona zawiera:
 
-- czytelne nuty przepisane ze zdjęcia (Giuliani i Horecki),
+- czytelne nuty przepisane ze zdjęcia (Giuliani, Horecki, Sor),
+- naukę na pamięć: znikające nuty, mapę pamięci z gwiazdkami, plan „Dziś ćwicz”, losowy start i grę z pamięci w trybie nagrywania,
 - oryginał nut z dopiskami nauczyciela,
 - tryb nagrywania, w którym nuty są na całym ekranie przez cały czas gry,
 - wskazówki wykonawcze takt po takcie,
@@ -58,7 +60,48 @@ W sekcji **Nuty** przełączasz widok: **Czytelne** albo **Oryginał z dopiskami
 
 Przepisałem je ze zdjęć w niskiej rozdzielczości, więc w razie rozbieżności rozstrzyga oryginał. Najmniej pewne miejsca są wymienione pod nutami na stronie. Jeśli coś się nie zgadza, popraw w `pieces.js` daną nutę w obu wersjach: `abc` i `abcNarrow`.
 
-Ballady Bowersa nie przepisałem, bo utwór jest chroniony prawem autorskim. Dla niej strona pokazuje tylko zdjęcie nut.
+Ballady Bowersa nie przepisałem, bo utwór jest chroniony prawem autorskim. Dla niej strona pokazuje tylko zdjęcie nut, a znikanie nut działa przez zakrywanie linii na zdjęciu.
+
+Nuty Sora przepisałem ze skanu w dobrej rozdzielczości (trzy głosy: melodia, środkowy głos w części B i bas).
+
+## Nauka na pamięć
+
+W sekcji **Nuty i nauka na pamięć**:
+
+- **Ile nut widać.** Pięć poziomów:
+  - Wszystko,
+  - Dziurawe (co drugi takt znika),
+  - Początki (widać tylko pierwszy takt każdej frazy),
+  - Pusto (same pięciolinie),
+  - Bez nut (tylko mapa fraz).
+
+  Na zdjęciach nut poziomy działają przez zakrywanie linii. Kliknięcie zakrytego fragmentu odsłania go na 2 sekundy.
+- **Pokaż takie same takty.** Identyczne takty mają ten sam kolor, więc widać, że do zapamiętania jest mniej, niż się wydaje.
+- **Wybór frazy.** Wybrana fraza jest wyraźna, reszta przygaszona.
+- **Dziś ćwicz.** Strona wskazuje frazę do nauki, ucząc od końca utworu. U Sora najpierw idzie zadanie z karteczki nauczyciela: 2 linie, czyli takty 1–16.
+- **Mapa pamięci.** Każda fraza ma swoją zapamiętajkę (krótki opis melodii) i gwiazdki 0–3. Dziecko samo zaznacza „Zagrałem z pamięci ✓” albo „Jeszcze z nut”.
+- **Losowy start.** Strona losuje frazę, od której trzeba zacząć grać z pamięci.
+- **Seria dni.** Licznik pokazuje, ile dni z rzędu była nauka na pamięć.
+
+W trybie nagrywania też można wybrać poziom pamięci, a przycisk **Podpowiedź (3 s)** na chwilę pokazuje wszystkie nuty. Ocena nagrania z pamięci wskazuje, w której frazie pamięć się gubi, i liczy podpowiedzi.
+
+Postęp (gwiazdki, serie, poziomy) zapisuje się w pamięci przeglądarki, osobno na każdym urządzeniu.
+
+## Żeby postępy nie znikały
+
+Postępy (gwiazdki, serie dni, historia ocen, odhaczony plan) zapisują się w pamięci przeglądarki. Zwykłe wyłączenie albo restart komputera ich nie usuwa. Znikają, gdy:
+
+- strona jest otwarta w oknie prywatnym (incognito),
+- przeglądarka ma włączone czyszczenie danych witryn przy zamykaniu,
+- ktoś wyczyści historię razem z „danymi witryn” albo zainstaluje system od nowa,
+- strona jest otwarta pod innym adresem: dane z claude.ai, z GitHub Pages i z pliku otwartego z dysku to trzy osobne „pamięci”,
+- Safari usunie dane strony, która przez 7 dni nie była otwierana.
+
+Żeby się przed tym zabezpieczyć:
+
+1. **Zawsze otwieraj stronę pod tym samym adresem GitHub Pages.** Dodaj ją do zakładek, ustaw jako stronę startową albo w Safari na Macu wybierz Plik → Dodaj do Docka. Strona przypięta do Docka działa jak osobna aplikacja i ma własne, trwałe dane.
+2. **Pamięć trwała.** Przy pierwszym zapisie postępów strona prosi przeglądarkę, żeby nie usuwała jej danych. Chrome zwykle zgadza się sam, Firefox może zapytać. Stan jest opisany w sekcji Postępy.
+3. **Kopia postępów.** W sekcji Postępy jest przycisk **Zapisz kopię do pliku**. Plik `.json` trafia do folderu Pobrane. Po reinstalacji albo na innym komputerze użyj **Wczytaj kopię z pliku**. Kopia jest łączona z tym, co już jest w przeglądarce, więc nic się nie nadpisze.
 
 ## Tryb nagrywania
 

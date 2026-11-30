@@ -180,3 +180,52 @@ dialog button{border:0;background:#1d1d1f;color:#fff;border-radius:980px;padding
 .paper.big{max-width:1400px;margin:0 auto}
 @media(max-width:600px){.recbar .seg{order:3}.rt span{display:none}}
 @media(prefers-reduced-motion:reduce){.rec.on .rgo{animation:none}}
+
+/* nauka na pamięć */
+.memtools{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.lbl{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+.seg.lvl button{padding:6px 12px}
+.sel{height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:15px}
+.lvlinfo{font-size:15px;color:var(--mute);margin:0 0 14px;min-height:1.4em}
+.paper{position:relative}
+.ph{position:relative;max-width:980px;margin:0 auto}
+.ph img{display:block;width:100%;max-width:none}
+.mask{position:absolute;background:repeating-linear-gradient(135deg,#eef0f4 0 10px,#e6e9ef 10px 20px);border-radius:8px;display:grid;place-items:center;color:#8e8e93;font-size:14px;font-weight:600;cursor:pointer}
+.mask.dim{background:rgba(255,255,255,.78);cursor:default}
+.mask.peek{opacity:0}
+.memo{padding:clamp(16px,3vw,32px);display:grid;gap:12px}
+.memo div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:baseline;padding:14px 0;border-top:1px solid #e5e5ea}
+.memo b{font-size:clamp(22px,3vw,30px);letter-spacing:-.02em}
+.memo span{color:#6e6e73;font-size:15px}
+.samelist{display:grid;gap:6px;margin-top:12px}
+.samelist div{display:flex;gap:10px;align-items:center;font-size:15px}
+.samelist i{width:14px;height:14px;border-radius:4px;flex:none}
+.memgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:36px}
+.today .big{font-size:clamp(24px,3vw,30px);font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:10px 0 6px}
+.streak{font-size:14px;font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);padding:4px 12px;border-radius:980px;white-space:nowrap}
+.chal{margin-top:18px;padding:16px;border-radius:14px;background:var(--alt)}
+.chal b{font-size:20px}
+.how{margin:0;padding-left:20px;display:grid;gap:10px;font-size:15px;color:var(--mute)}
+.how b{color:var(--ink)}
+.phr{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.pc{background:var(--card);border-radius:18px;padding:18px;display:grid;gap:8px;align-content:start;box-shadow:0 0 0 1px var(--line)}
+.pc.rec1{box-shadow:0 0 0 2px var(--acc)}
+.pc h4{margin:0;font-size:18px}
+.pc .pb{font-size:13px;color:var(--mute);border:0}
+.stars{font-size:22px;letter-spacing:2px;color:#d1d1d6}
+.stars b{color:#ffb800;font-weight:400}
+.pc p{font-size:14px;color:var(--mute)}
+.pc .row button{min-height:36px;padding:0 12px;font-size:14px}
+.pc .done{font-size:13px;font-weight:600;color:var(--good)}
+@media(max-width:860px){.memgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.memtools .seg.lvl{display:flex;flex-wrap:wrap}.seg.lvl button{padding:6px 9px;font-size:13px}#recLvl{order:4}#hintBtn{order:5;min-height:36px;padding:0 14px;font-size:14px}}
+
+/* kopia postępów */
+.bk{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+.bk p{font-size:15px;margin-top:8px}
+.bkst{font-weight:500;color:var(--ink)!important}
+.bkb{display:grid;gap:10px;justify-items:start}
+.bkb details{width:100%}
+.bkb summary{cursor:pointer;font-size:15px;color:var(--acc);padding:6px 0}
+.bkb textarea{width:100%;font:14px/1.4 ui-monospace,Menlo,monospace;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px}
+@media(max-width:860px){.bk{grid-template-columns:minmax(0,1fr)}}

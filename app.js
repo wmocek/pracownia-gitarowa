@@ -29,7 +29,8 @@ function show(id) {
   hideResults();
   renderHist();
   if (!P.abc) view = 'photo'; else if (view === 'photo' && !show.touched) view = 'clean';
-  showScore();
+  mem.level = store.get('gp.lvl', {})[P.id] || 0; mem.focus = -1; mem.chal = null; mem.peek = false; $('chal').hidden = true;
+  renderMem(); showScore();
 }
 function route() { show((location.hash || '').slice(1)); }
 window.addEventListener('hashchange', () => { if (PIECES[location.hash.slice(1)]) route(); });
@@ -120,38 +121,175 @@ const drop = $('drop');
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) run(f); });
 $('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) run(f); e.target.value = ''; });
-/* ---------- nuty: czytelne (abcjs) i oryginał ---------- */
+/* ---------- nuty: czytelne (abcjs), oryginał i znikanie nut ---------- */
 let view = 'clean';
-function renderScore(el, big) {
-  const v = P.abc && window.ABCJS ? view : 'photo';
-  if (v === 'photo') {
-    el.innerHTML = `<img src="${P.img}" alt="Nuty: ${esc(P.title)}, kopia z dopiskami nauczyciela">`;
-    el.querySelector('img').addEventListener('error', () => { el.innerHTML = `<p class="empty">Brak zdjęcia nut (plik ${esc(P.img)}).</p>`; });
-    return;
+const LV = [
+  ['Wszystko', 'Widać wszystkie nuty. Zagraj frazę trzy razy dobrze, patrząc w nuty.'],
+  ['Dziurawe', 'Co drugi takt znika. Brakujące takty grasz z pamięci.'],
+  ['Początki', 'Widać tylko pierwszy takt każdej frazy, jako podpowiedź na start.'],
+  ['Pusto', 'Zostają same pięciolinie z numerami taktów. Nuty grasz z pamięci.'],
+  ['Bez nut', 'Nut nie ma wcale, jest tylko mapa fraz. Całość grasz z pamięci.']
+];
+const mem = { level: 0, focus: -1, same: false, peek: false, chal: null };
+const memAll = () => store.get('gp.mem', {});
+const memOf = () => { const a = memAll()[P.id] || {}; a.stars = a.stars || []; a.days = a.days || []; return a; };
+const memSave = m => { const a = memAll(); a[P.id] = m; store.set('gp.mem', a); };
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function markDay() { const m = memOf(); const k = dayKey(); if (!m.days.includes(k)) { m.days.push(k); m.days = m.days.slice(-120); memSave(m); } }
+function streak() {
+  const days = new Set(Object.values(memAll()).flatMap(x => x.days || [])); let n = 0; const d = new Date();
+  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function hiddenSets() {
+  const H = new Set(), D = new Set(), ph = P.mem.phrases;
+  if (mem.peek) return { H, D };
+  if (mem.chal !== null) {
+    ph.forEach((p, j) => (p.mm || []).forEach((m, i) => { if (j !== mem.chal || i >= (p.start || 1)) H.add(m); }));
+    return { H, D };
   }
+  ph.forEach((p, j) => (p.mm || []).forEach((m, i) => {
+    const k = i - ((p.start || 1) - 1);
+    if (mem.level === 1 && k > 0 && k % 2 === 1) H.add(m);
+    if (mem.level === 2 && k > 0) H.add(m);
+    if (mem.level >= 3) H.add(m);
+    if (mem.focus >= 0 && j !== mem.focus) D.add(m);
+  }));
+  return { H, D };
+}
+function memoView(el) {
+  el.innerHTML = `<div class="memo">${P.mem.phrases.map((p, j) => `<div style="${mem.focus >= 0 && j !== mem.focus ? 'opacity:.35' : ''}"><b>${p.n}</b><span>${p.bars}</span></div>`).join('')}</div>`;
+}
+function photoView(el) {
+  const ph = P.mem.photo, L = ph.left, masks = [], cut = s => Array.isArray(ph.cut) ? ph.cut[s] : ph.cut;
+  const sysOf = i => { const p = P.mem.phrases[i]; return p && p.sys !== undefined ? p.sys : i; };
+  const box = (s, x0, cls, label) => { const [y0, y1] = ph.sys[s]; masks.push(`<div class="mask ${cls}" data-s="${s}" style="left:${x0 * 100}%;right:0;top:${y0 / ph.H * 100}%;height:${(y1 - y0) / ph.H * 100}%">${label}</div>`); };
+  if (!mem.peek) {
+    const cs = mem.chal !== null ? sysOf(mem.chal) : -1, fs = mem.focus >= 0 ? sysOf(mem.focus) : -1;
+    ph.sys.forEach((_, s) => {
+      if (mem.chal !== null) {
+        const half = P.mem.phrases[mem.chal].half;
+        if (s === cs && !half) box(s, cut(s), '', 'dalej z pamięci');
+        else box(s, L, '', s === cs ? `zacznij od taktu ${P.mem.phrases[mem.chal].first}` : '');
+        return;
+      }
+      if (mem.level === 1 && s % 2 === 1) box(s, L, '', 'z pamięci');
+      else if (mem.level === 2) box(s, cut(s), '', 'z pamięci');
+      else if (mem.level >= 3) box(s, L, '', 'z pamięci');
+      else if (fs >= 0 && s !== fs) box(s, 0, 'dim', '');
+    });
+  }
+  el.innerHTML = `<div class="ph"><img src="${P.img}" alt="Nuty: ${esc(P.title)}, kopia z dopiskami nauczyciela">${masks.join('')}</div>`;
+  el.querySelector('img').addEventListener('error', () => { el.innerHTML = `<p class="empty">Brak zdjęcia nut (plik ${esc(P.img)}).</p>`; });
+  el.querySelectorAll('.mask:not(.dim)').forEach(m => m.addEventListener('click', () => { m.classList.add('peek'); if (rec) recHints++; setTimeout(() => m.classList.remove('peek'), 2000); }));
+}
+function renderScore(el, big) {
+  el.removeAttribute('style'); el.className = el.className.replace(/\s*abcjs-container/g, '');
+  if (mem.level >= 4 && !mem.peek && mem.chal === null) return memoView(el);
+  const v = P.abc && window.ABCJS ? view : 'photo';
+  if (v === 'photo') return photoView(el);
   const w = Math.max(260, el.clientWidth - 8), narrow = w < 640, scale = big ? (narrow ? 1.05 : 1.3) : (narrow ? 0.95 : 1.1);
   el.innerHTML = '';
-  try { ABCJS.renderAbc(el, narrow ? P.abcNarrow : P.abc, { staffwidth: Math.floor(w / scale) - 30, responsive: 'resize', add_classes: true, paddingleft: 0, paddingright: 0, paddingtop: 4 });
+  try {
+    ABCJS.renderAbc(el, narrow ? P.abcNarrow : P.abc, { staffwidth: Math.floor(w / scale) - 30, responsive: 'resize', add_classes: true, paddingleft: 0, paddingright: 0, paddingtop: 4 });
     if (P.barLabels) el.querySelectorAll('text.abcjs-bar-number').forEach((t, i) => { const l = P.barLabels[i]; if (l === '') t.remove(); else if (l) t.textContent = l; });
-  }
-  catch { el.innerHTML = `<img src="${P.img}" alt="Nuty: ${esc(P.title)}">`; }
+    const { H, D } = hiddenSets(), col = {};
+    if (mem.same && mem.level < 3 && !mem.chal) P.mem.same.forEach(g => g.mm.forEach(m => { col[m] = g.c; }));
+    for (const e of el.querySelectorAll('[class*="abcjs-mm"]')) {
+      if (e.matches('.abcjs-bar,.abcjs-bar-number,.abcjs-ending')) continue;
+      const m = +(/abcjs-mm(\d+)/.exec(e.getAttribute('class')) || [])[1];
+      if (H.has(m)) e.style.visibility = 'hidden';
+      else if (D.has(m)) e.style.opacity = '.16';
+      else if (col[m]) for (const c of [e, ...e.querySelectorAll('*')]) { c.style.fill = col[m]; if (c.getAttribute('stroke') && c.getAttribute('stroke') !== 'none') c.style.stroke = col[m]; }
+    }
+  } catch { photoView(el); }
 }
 function syncSeg() {
   for (const id of ['scoreSeg', 'recSeg']) $(id).querySelectorAll('button').forEach(b => {
-    const clean = b.dataset.v === 'clean';
-    b.disabled = clean && !P.abc;
+    b.disabled = b.dataset.v === 'clean' && !P.abc;
     b.setAttribute('aria-pressed', String((P.abc ? view : 'photo') === b.dataset.v));
   });
+  for (const id of ['lvlSeg', 'recLvl']) $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.l === mem.level && mem.chal === null)));
 }
 function showScore() {
   syncSeg(); renderScore($('scoreBox'), false);
-  $('scoreNote').textContent = (P.abc && view === 'clean') || !P.abc ? P.abcNote : 'Twoja kopia nut z dopiskami nauczyciela. Kliknij zdjęcie w górnej części strony, żeby je powiększyć.';
+  const clean = P.abc && view === 'clean';
+  $('scoreNote').textContent = clean || !P.abc ? P.abcNote : 'Twoja kopia nut z dopiskami nauczyciela. Kliknij zakryty fragment, żeby na chwilę go podejrzeć.';
+  $('lvlInfo').textContent = mem.chal !== null ? 'Losowy start: widać tylko pierwszy takt wybranej frazy.' : `${LV[mem.level][0]}: ${LV[mem.level][1]}${mem.focus >= 0 ? ` Ćwiczysz: ${P.mem.phrases[mem.focus].n.toLowerCase()} (${P.mem.phrases[mem.focus].bars}).` : ''}`;
+  const sameOk = clean && P.mem.same.length && mem.level < 3;
+  $('sameOn').disabled = !sameOk; $('sameOn').closest('label').style.opacity = sameOk ? '' : '.45';
+  $('sameList').innerHTML = sameOk && mem.same ? P.mem.same.map(g => `<div><i style="background:${g.c}"></i>${g.t}</div>`).join('') : '';
   if (!$('rec').hidden) renderScore($('recScore'), true);
 }
 for (const id of ['scoreSeg', 'recSeg']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; view = b.dataset.v; show.touched = true; showScore(); });
+for (const id of ['lvlSeg', 'recLvl']) {
+  $(id).innerHTML = LV.map(([n], i) => `<button data-l="${i}" title="${LV[i][1]}">${n}</button>`).join('');
+  $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setLevel(+b.dataset.l); });
+}
+function setLevel(l) { mem.level = l; mem.chal = null; $('chal').hidden = true; const a = store.get('gp.lvl', {}); a[P.id] = l; store.set('gp.lvl', a); showScore(); }
+$('sameOn').addEventListener('change', e => { mem.same = e.target.checked; showScore(); });
+$('focusSel').addEventListener('change', e => { mem.focus = +e.target.value; mem.chal = null; $('chal').hidden = true; showScore(); });
+
+/* ---------- mapa pamięci, plan na dziś, losowy start ---------- */
+const STEPS = ['Nowa fraza. Zagraj ją trzy razy z nut (poziom „Wszystko”), potem przełącz na „Dziurawe”.', 'Poziom „Początki”: widać tylko pierwszy takt frazy, a resztę grasz z pamięci.', 'Poziom „Pusto”, a potem zagraj od tej frazy aż do końca utworu.'];
+function todayIdx() {
+  const st = memOf().stars, all = P.mem.phrases.map((_, i) => i), tg = P.mem.target || all;
+  for (const set of [tg, all]) for (let k = set.length - 1; k >= 0; k--) if ((st[set[k]] || 0) < 3) return set[k];
+  return -1;
+}
+function renderMem() {
+  const m = memOf(), ph = P.mem.phrases, t = todayIdx(), n = streak();
+  $('streak').textContent = n ? `${n} ${n === 1 ? 'dzień' : 'dni'} z rzędu` : 'Zacznij serię dziś';
+  if (t >= 0) {
+    $('todayTxt').textContent = `${ph[t].n}: ${ph[t].bars}`;
+    const tg = P.mem.target, inT = tg && tg.includes(t), lastOf = inT ? tg[tg.length - 1] : ph.length - 1;
+    $('todayWhy').textContent = `${inT ? P.mem.targetTxt + ' ' : ''}${STEPS[m.stars[t] || 0]} ${t < lastOf ? 'Uczysz się od końca, więc każda nowa fraza prowadzi do tego, co już umiesz.' : 'Zaczynamy od końca: zakończenie będziesz znać najlepiej.'}`;
+    $('todayGo').textContent = 'Ćwicz tę frazę';
+  } else {
+    $('todayTxt').textContent = 'Cały utwór z pamięci!';
+    $('todayWhy').textContent = 'Poziom „Bez nut”: nagraj całość w trybie nagrywania i sprawdź ocenę. Co kilka dni powtórz „Losowy start”, żeby pamięć się nie zatarła.';
+    $('todayGo').textContent = 'Graj bez nut';
+  }
+  $('focusSel').innerHTML = `<option value="-1">Wszystkie frazy</option>` + ph.map((p, i) => `<option value="${i}">${p.n} · ${p.bars}</option>`).join('');
+  $('focusSel').value = String(mem.focus);
+  $('phrList').innerHTML = ph.map((p, i) => { const s = m.stars[i] || 0; return `<div class="pc${i === t ? ' rec1' : ''}"><div class="row" style="justify-content:space-between"><h4>${p.n}</h4><span class="stars" aria-label="${s} z 3 gwiazdek">${'<b>★</b>'.repeat(s)}${'★'.repeat(3 - s)}</span></div><span class="pb">${p.bars}</span><p>${p.hook}</p>${s >= 3 ? '<span class="done">Umiesz z pamięci</span>' : ''}<div class="row" style="gap:8px"><button class="pill" data-up="${i}">Zagrałem z pamięci ✓</button><button class="pill ghost" data-down="${i}">Jeszcze z nut</button><button class="pill ghost" data-go="${i}">Ćwicz</button></div></div>`; }).join('');
+}
+$('phrList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const m = memOf();
+  if (b.dataset.up) { const i = +b.dataset.up; m.stars[i] = Math.min(3, (m.stars[i] || 0) + 1); memSave(m); markDay(); }
+  if (b.dataset.down) { const i = +b.dataset.down; m.stars[i] = Math.max(0, (m.stars[i] || 0) - 1); memSave(m); }
+  if (b.dataset.go) practice(+b.dataset.go);
+  renderMem();
+});
+function practice(i) {
+  const s = i >= 0 ? memOf().stars[i] || 0 : 3;
+  mem.focus = i; mem.chal = null; $('chal').hidden = true;
+  setLevel(i < 0 ? 4 : [0, 2, 3, 3][s]); renderMem();
+  $('scoreBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('todayGo').addEventListener('click', () => practice(todayIdx()));
+function chalStart() {
+  const ph = P.mem.phrases, st = memOf().stars, pool = ph.map((_, i) => i).filter(i => (st[i] || 0) >= 1);
+  const list = pool.length ? pool : ph.map((_, i) => i);
+  let i = list[Math.floor(Math.random() * list.length)]; if (list.length > 1 && i === mem.chal) i = list[(list.indexOf(i) + 1) % list.length];
+  mem.chal = i; mem.focus = -1; mem.peek = false;
+  $('chal').hidden = false;
+  $('chal').innerHTML = `<b>Zacznij od: ${ph[i].n.toLowerCase()}</b><p class="mute" style="margin:6px 0 12px">${ph[i].bars}. Widać tylko pierwszy takt. Graj od tego miejsca aż do końca utworu.</p><div class="row" style="gap:8px"><button class="pill" data-c="ok">Udało się ✓</button><button class="pill ghost" data-c="peek">Podejrzyj nuty</button><button class="pill ghost" data-c="next">Inny start</button><button class="pill ghost" data-c="end">Koniec</button></div>`;
+  showScore(); $('scoreBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('chalGo').addEventListener('click', chalStart);
+$('chal').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c;
+  if (c === 'ok') { const m = memOf(); m.stars[mem.chal] = Math.min(3, (m.stars[mem.chal] || 0) + 1); memSave(m); markDay(); renderMem(); chalStart(); }
+  if (c === 'next') chalStart();
+  if (c === 'peek') { mem.peek = true; showScore(); setTimeout(() => { mem.peek = false; showScore(); }, 4000); }
+  if (c === 'end') { mem.chal = null; $('chal').hidden = true; showScore(); }
+});
+const phraseOfBar = no => P.mem.phrases.findIndex(p => no >= p.first && no <= p.last);
 
 /* ---------- tryb nagrywania: nuty na cały ekran ---------- */
-let rec = null, recT0 = 0, recTimer = null, wake = null;
+let rec = null, recT0 = 0, recTimer = null, wake = null, recHints = 0, recMeta = null;
 const recMsg = t => { $('recMsg').textContent = t; };
 async function openRec() {
   $('rec').hidden = false; document.body.style.overflow = 'hidden';
@@ -175,9 +313,9 @@ async function toggleRec() {
       st.getTracks().forEach(t => t.stop()); rec = null; clearInterval(recTimer);
       $('rec').classList.remove('on'); $('recGo').textContent = '● Nagrywaj'; $('recClose').disabled = false;
       closeRec(); $('ocena').scrollIntoView();
-      run(new Blob(ch, { type: ch[0]?.type || 'audio/webm' }));
+      recMeta.hints = recHints; run(new Blob(ch, { type: ch[0]?.type || 'audio/webm' }), recMeta);
     };
-    rec.start(1000); recT0 = Date.now();
+    rec.start(1000); recT0 = Date.now(); recHints = 0; recMeta = { level: mem.chal !== null ? 3 : mem.level };
     $('rec').classList.add('on'); $('recGo').textContent = '■ Zakończ i oceń'; $('recClose').disabled = true;
     const tick = () => { $('recStatus').textContent = `● Nagrywanie ${mmss((Date.now() - recT0) / 1000)}`; };
     tick(); recTimer = setInterval(tick, 500);
@@ -188,10 +326,11 @@ async function toggleRec() {
 document.querySelectorAll('[data-rec]').forEach(b => b.addEventListener('click', openRec));
 $('recGo').addEventListener('click', toggleRec);
 $('recClose').addEventListener('click', closeRec);
+$('hintBtn').addEventListener('click', () => { if (mem.peek) return; mem.peek = true; if (rec) recHints++; showScore(); setTimeout(() => { mem.peek = false; showScore(); }, 3000); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('rec').hidden) closeRec(); });
 document.addEventListener('visibilitychange', async () => { if (!$('rec').hidden && document.visibilityState === 'visible' && !wake) { try { wake = await navigator.wakeLock?.request('screen'); } catch {} } });
 const prog = v => { $('prog').style.display = 'block'; $('prog').firstElementChild.style.width = Math.round(v * 100) + '%'; };
-async function run(file) {
+async function run(file, meta = null) {
   toast('Wczytuję nagranie…'); prog(0.02); hideResults();
   try {
     const c = ac(); const raw = await file.arrayBuffer();
@@ -202,7 +341,7 @@ async function run(file) {
     const mono = (await off.startRendering()).getChannelData(0);
     toast('Analizuję…');
     const r = await GA.analyze(mono, P, { repeats: P.hasRepeats && $('repeats').checked, tick: v => new Promise(ok => { prog(0.05 + v * 0.95); setTimeout(ok, 0); }) });
-    r.file = file; last = r; toast(''); $('prog').style.display = 'none';
+    r.file = file; r.meta = meta; last = r; if (meta && meta.level >= 2) markDay(); toast(''); $('prog').style.display = 'none';
     $('audio').src = URL.createObjectURL(file);
     render(r); saveHist(r);
   } catch (e) {
@@ -230,6 +369,11 @@ function feedback(r) {
     const t = tipFor(r.hes[0].barNo);
     add(stops.length ? 3 : 2, cap(`${stops.length ? `Zatrzymania (${stops.length})` : ''}${stops.length && hes.length ? ' i ' : ''}${hes.length ? `zawahania (${hes.length})` : ''}`), `Około: ${barList(bars)}. Puls się przerywa, a słuchacz traci wątek.`, `Zrób pętlę: takt przed, takt z zawahaniem i takt po, pięć razy w ${P.unit} = ${Math.max(P.start - 6, 36)}.${t ? ' Wskazówka do tego miejsca: ' + t.d : ''}`);
   } else G.push(['Płynność', 'Bez zatrzymań i zawahań od początku do końca.']);
+  if (r.meta && r.meta.level >= 2) {
+    const ps = uniq(r.hes.map(h => phraseOfBar(h.barNo)).filter(i => i >= 0));
+    if (ps.length) add(3, `Pamięć gubi się: ${ps.map(i => P.mem.phrases[i].n.toLowerCase()).join(', ')}`, 'Zawahanie przy grze z pamięci prawie zawsze pokazuje miejsce, którego pamięć nie jest jeszcze pewna.', 'Wróć do tej frazy na poziomie „Początki” i zagraj ją trzy razy, a potem od niej do końca utworu. W mapie pamięci daj jej o jedną gwiazdkę mniej.');
+    else G.push(['Z pamięci', `Bez zawahań na poziomie „${LV[r.meta.level][0]}”${r.meta.hints ? `, podpowiedzi: ${r.meta.hints}` : ', bez podpowiedzi'}.`]);
+  }
   if (r.cv > 5 || Math.abs(r.drift) > 8) {
     const dir = r.drift > 8 ? 'przyspieszasz' : r.drift < -8 ? 'zwalniasz' : '';
     add(r.cv > 8 ? 3 : 2, dir ? `W trakcie utworu ${dir} (o ${fmt(Math.abs(r.drift))}%)` : `Tempo faluje (wahania ${fmt(r.cv, 1)}%)`, r.tempoSegs.length ? r.tempoSegs.map(s => `takty ${s.from}–${s.to}: ${s.dir > 0 ? 'szybciej' : 'wolniej'} o ${Math.abs(s.pct)}%`).join('; ') + '.' : 'Tempo zmienia się stopniowo przez cały utwór.', `Zagraj z metronomem na ${P.unit} = ${Math.round(r.bpm)}. Potem wyłączaj go co drugą frazę i sprawdzaj, czy po włączeniu jesteś nadal razem.`);
@@ -268,7 +412,7 @@ function render(r) {
   $('verdict').textContent = v;
   $('verdictSub').textContent = `${P.title} · ${fmt(r.duration / 60, 1)} min · ${P.unit} ≈ ${fmt(r.bpm)}`;
   $('legend').innerHTML = vals.map((x, i) => `<div><i style="background:${RC[i]}"></i><div><div>${names[i]}</div><span>${subs[i]}</span></div><b>${x}</b></div>`).join('');
-  $('chips').innerHTML = [`tempo ${fmt(r.tempoPct)}% celu`, `${r.onsets.length} wykrytych uderzeń`, `ok. ${Math.round(r.barsPlayed)} taktów`].map(t => `<span class="chip">${t}</span>`).join('');
+  $('chips').innerHTML = [`tempo ${fmt(r.tempoPct)}% celu`, `${r.onsets.length} wykrytych uderzeń`, `ok. ${Math.round(r.barsPlayed)} taktów`].concat(r.meta && r.meta.level ? [`z pamięci: ${LV[r.meta.level][0]}, podpowiedzi ${r.meta.hints || 0}`] : []).map(t => `<span class="chip">${t}</span>`).join('');
   const { I, G } = feedback(r);
   const col = ['var(--mute)', 'var(--warn)', 'var(--warn)', 'var(--bad)'];
   $('issues').innerHTML = I.length ? I.slice(0, 6).map(x => `<div class="iss"><div class="ic" style="background:${col[x.sev]}">!</div><div><h4>${esc(x.h)}</h4><p>${esc(x.p)}</p>${x.tip ? `<div class="tip">${esc(x.tip)}</div>` : ''}</div></div>`).join('') : '<p class="empty">Nic istotnego do poprawy w mierzalnych parametrach. Teraz czas na nagranie dla nauczyciela.</p>';
@@ -357,12 +501,12 @@ $('aiBtn').addEventListener('click', async () => {
 });
 
 /* ---------- historia ---------- */
-function saveHist(r) { const h = store.get('gp.hist', {}); (h[P.id] = h[P.id] || []).push({ d: Date.now(), t: r.scores.total, r: r.scores.rhythm, f: r.scores.flow, s: r.scores.sound, b: Math.round(r.bpm) }); h[P.id] = h[P.id].slice(-60); store.set('gp.hist', h); renderHist(); }
+function saveHist(r) { const h = store.get('gp.hist', {}); (h[P.id] = h[P.id] || []).push({ d: Date.now(), t: r.scores.total, r: r.scores.rhythm, f: r.scores.flow, s: r.scores.sound, b: Math.round(r.bpm), m: r.meta ? r.meta.level : 0 }); h[P.id] = h[P.id].slice(-60); store.set('gp.hist', h); renderHist(); }
 function renderHist() {
   const h = (store.get('gp.hist', {})[P.id] || []);
   if (!h.length) { $('histFig').innerHTML = '<p class="empty" style="padding:70px 0;text-align:center">Tu pojawi się wykres po pierwszej ocenie.</p>'; $('histList').innerHTML = '<p class="empty">Brak ocen tego utworu. Nagraj się telefonem i wgraj plik w sekcji „Oceń nagranie”.</p>'; return; }
   const dt = d => new Date(d).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  $('histList').innerHTML = h.slice(-6).reverse().map(x => `<div><span>${dt(x.d)}</span><span class="mute">${P.unit} ${x.b}</span><b>${x.t}</b></div>`).join('');
+  $('histList').innerHTML = h.slice(-6).reverse().map(x => `<div><span>${dt(x.d)}</span><span class="mute">${P.unit} ${x.b}${x.m >= 2 ? ' · z pamięci' : ''}</span><b>${x.t}</b></div>`).join('');
   chart($('histFig'), (W, H) => {
     const L = 30, B = 22, n = h.length, X = i => L + (n === 1 ? (W - L) / 2 : i / (n - 1) * (W - L - 12)), Y = v => 10 + (100 - v) / 100 * (H - B - 10);
     return [0, 50, 100].map(v => `<line x1="${L}" x2="${W - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('') +
@@ -371,5 +515,37 @@ function renderHist() {
       `<text x="${X(n - 1)}" y="${Y(h[n - 1].t) - 10}" text-anchor="${n === 1 ? 'middle' : 'end'}" style="fill:var(--ink);font-weight:600">${h[n - 1].t}</text><text x="${L}" y="${H - 4}">ocena w kolejnych nagraniach</text>`;
   });
 }
+/* ---------- trwałość danych i kopia postępów ---------- */
+const KEYS = ['gp.plan', 'gp.hist', 'gp.mem', 'gp.lvl'];
+const bkMsg = t => { $('bkStatus').textContent = t; };
+async function persistInfo(ask, extra = '') {
+  const s = navigator.storage;
+  if (!s || !s.persisted) return bkMsg('Postępy zapisują się w tej przeglądarce. Zrób kopię do pliku, żeby mieć je też poza nią.');
+  let ok = await s.persisted().catch(() => false);
+  if (!ok && ask && s.persist) ok = await s.persist().catch(() => false);
+  const last = store.get('gp.backupAt', 0);
+  bkMsg(extra + (ok ? 'Pamięć trwała włączona: przeglądarka nie usunie postępów sama z siebie.' : 'Przeglądarka może kiedyś wyczyścić postępy (np. Safari po kilku dniach bez wizyty), więc zrób kopię do pliku.') + (last ? ` Ostatnia kopia: ${new Date(last).toLocaleDateString('pl-PL')}.` : ' Nie ma jeszcze kopii.'));
+}
+function backupText() { const data = {}; for (const k of KEYS) data[k] = store.get(k, null); return JSON.stringify({ app: 'pracownia-gitarowa', v: 1, date: new Date().toISOString(), data }); }
+function mergeIn(txt) {
+  let o; try { o = JSON.parse(txt); } catch { return bkMsg('To nie jest poprawna kopia postępów.'); }
+  if (!o || o.app !== 'pracownia-gitarowa' || !o.data) return bkMsg('To nie jest kopia z tej strony.');
+  const d = o.data, cur = k => store.get(k, {}) || {};
+  if (d['gp.hist']) { const h = cur('gp.hist'); for (const [id, arr] of Object.entries(d['gp.hist'] || {})) { const seen = new Set((h[id] || []).map(x => x.d)); h[id] = (h[id] || []).concat(arr.filter(x => !seen.has(x.d))).sort((a, b) => a.d - b.d).slice(-60); } store.set('gp.hist', h); }
+  if (d['gp.mem']) { const m = cur('gp.mem'); for (const [id, v] of Object.entries(d['gp.mem'] || {})) { const c = m[id] || {}; const n = Math.max((c.stars || []).length, (v.stars || []).length); c.stars = Array.from({ length: n }, (_, i) => Math.max((c.stars || [])[i] || 0, (v.stars || [])[i] || 0)); c.days = [...new Set((c.days || []).concat(v.days || []))].sort().slice(-120); m[id] = c; } store.set('gp.mem', m); }
+  if (d['gp.plan']) { const p = cur('gp.plan'); for (const [id, arr] of Object.entries(d['gp.plan'] || {})) { const c = p[id] || []; p[id] = Array.from({ length: Math.max(c.length, arr.length) }, (_, i) => !!(c[i] || arr[i])); } store.set('gp.plan', p); }
+  if (d['gp.lvl']) store.set('gp.lvl', Object.assign(cur('gp.lvl'), d['gp.lvl']));
+  route(); persistInfo(true, `Wczytano kopię z ${new Date(o.date).toLocaleDateString('pl-PL')} i połączono ją z tym, co już było. `);
+}
+$('bkSave').addEventListener('click', () => {
+  const t = backupText(), name = `pracownia-gitarowa-kopia-${dayKey()}.json`;
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); store.set('gp.backupAt', Date.now()); persistInfo(true, `Zapisano plik ${name} (zwykle w folderze Pobrane). Jeśli się nie pojawił, użyj „Kopiuj jako tekst”. `); }
+  catch { bkMsg('Ta przeglądarka nie pozwala tu pobrać pliku. Użyj „Kopiuj jako tekst”.'); }
+});
+$('bkCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(backupText()); store.set('gp.backupAt', Date.now()); persistInfo(false, 'Skopiowano. Wklej tekst np. do notatek albo maila do siebie. '); } catch { $('bkText').value = backupText(); $('bkText').closest('details').open = true; bkMsg('Skopiuj ręcznie tekst z pola poniżej.'); } });
+$('bkFile').addEventListener('change', async e => { const f = e.target.files[0]; if (f) mergeIn(await f.text()); e.target.value = ''; });
+$('bkPaste').addEventListener('click', () => mergeIn($('bkText').value.trim()));
+const _set = store.set; store.set = (k, v) => { _set(k, v); if (!store._asked && KEYS.includes(k)) { store._asked = true; persistInfo(true); } };
 route();
+persistInfo(false);
 }
