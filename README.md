@@ -54,6 +54,28 @@ Repozytorium na darmowym koncie GitHub, z którego działa strona GitHub Pages, 
 
 Bezpieczniej nie wgrywać pliku `nuty/bowers.jpg`. Strona działa bez niego normalnie, a w miejscu zdjęcia pokazuje informację o brakującym pliku. Możesz też trzymać repozytorium jako prywatne (GitHub Pages dla prywatnych repozytoriów wymaga płatnego planu) albo zostawić u siebie lokalną kopię z kompletem nut.
 
+## Nagrania nauczyciela (wzorzec)
+
+W folderze `nagrania` są nagrania nauczyciela: Giuliani, Sor i Bowers. Horecki nie ma jeszcze nagrania. Strona używa ich na dwa sposoby:
+
+- **Odtwarzacz w sekcji „Nuty i nauka na pamięć”.** Możesz odtworzyć cały utwór albo jedną frazę, w pętli, w tempie 1×, 0,75× albo 0,5× (bez zmiany wysokości dźwięku). Takt, który nauczyciel właśnie gra, podświetla się w czytelnych nutach. U Bowersa obwódka pokazuje linię na zdjęciu nut.
+- **Ocena nagrania dziecka względem nauczyciela.** Nagranie jest dopasowywane do nagrania nauczyciela takt po takcie. Dzięki temu:
+  - numery taktów w ocenie są dokładne, a nie szacowane,
+  - widać takty, które brzmią inaczej niż u nauczyciela (inny lub brakujący dźwięk, brzęczenie),
+  - tempo jest liczone jako procent tempa nauczyciela, także osobno dla każdej frazy,
+  - dynamika jest porównywana z dynamiką nauczyciela,
+  - rubato i akcenty są oceniane względem tego, jak gra nauczyciel, więc muzykalność nie obniża wyniku.
+
+  Mapa taktów w „Porównaniu z nauczycielem” pozwala kliknąć takt i posłuchać go u siebie i u nauczyciela.
+
+Tempo docelowe w ocenie, metronomie i planie ćwiczeń to teraz tempo z nagrania nauczyciela: Giuliani ♩ ≈ 52, Sor ♩ ≈ 78, Bowers ♩ ≈ 46.
+
+Początki taktów w nagraniach są zapisane w `pieces.js` (pole `ref.bars`). Wyznaczyłem je, dopasowując nagranie do nut. Dla Bowersa (bez czytelnych nut) użyłem wykrywania pulsu.
+
+Nowe nagranie nauczyciela wymaga ponownego wyznaczenia czasów taktów, więc najlepiej dać mi je do przeliczenia.
+
+**Prywatność:** publiczne repozytorium udostępnia nagrania nauczyciela każdemu. Przed wgraniem folderu `nagrania` zapytaj nauczyciela o zgodę albo trzymaj repozytorium jako prywatne. Bez tego folderu strona działa jak wcześniej, tylko bez porównania i odtwarzacza.
+
 ## Czytelne nuty
 
 W sekcji **Nuty** przełączasz widok: **Czytelne** albo **Oryginał z dopiskami**. Czytelne nuty są zapisane w `pieces.js` w notacji ABC (pola `abc` dla szerokiego ekranu i `abcNarrow` dla telefonu) i rysowane w przeglądarce przez abcjs.
@@ -76,6 +98,7 @@ W sekcji **Nuty i nauka na pamięć**:
   - Bez nut (tylko mapa fraz).
 
   Na zdjęciach nut poziomy działają przez zakrywanie linii. Kliknięcie zakrytego fragmentu odsłania go na 2 sekundy.
+- **Pokaż, ile nut jest zakrytych.** W zakrytych taktach pojawiają się szare kropki, po jednej na każdą nutę, bez wysokości dźwięku, oraz liczba nut nad taktem. Na zdjęciach liczba nut jest podana na zasłonie. Opcja działa dla utworów z czytelnymi nutami: Giuliani, Horecki i Sor.
 - **Pokaż takie same takty.** Identyczne takty mają ten sam kolor, więc widać, że do zapamiętania jest mniej, niż się wydaje.
 - **Wybór frazy.** Wybrana fraza jest wyraźna, reszta przygaszona.
 - **Dziś ćwicz.** Strona wskazuje frazę do nauki, ucząc od końca utworu. U Sora najpierw idzie zadanie z karteczki nauczyciela: 2 linie, czyli takty 1–16.

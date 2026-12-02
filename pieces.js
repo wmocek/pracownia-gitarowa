@@ -4,8 +4,8 @@ const PIECES = {
   giuliani: {
     id: 'giuliani', tab: 'Giuliani', title: 'Moderato', composer: 'Mauro Giuliani', years: '1781–1829', sub: 'nr 18 w zbiorze', img: 'nuty/giuliani.jpg', acc: '#0071e3',
     lead: 'Krótkie studium na trzy plany brzmienia: bas grany kciukiem, równy puls ósemek w środku (i–m) i śpiewna melodia na górze (a). Cała sztuka polega na tym, żeby te trzy warstwy brzmiały jak trzech różnych muzyków.',
-    facts: [['Metrum', '3/4'], ['Tempo docelowe', '♩ = 92'], ['Takty', '16 + powtórka'], ['Charakter', 'mf, spokojnie, równo']],
-    target: 92, start: 60, unit: '♩', epb: 2, epbar: 6, maxGap: 2, startPos: 0, longShort: false,
+    facts: [['Metrum', '3/4'], ['Tempo nauczyciela', '♩ ≈ 52 (nagranie)'], ['Takty', '16 + powtórka'], ['Charakter', 'mf, spokojnie, równo']],
+    target: 52, start: 40, unit: '♩', epb: 2, epbar: 6, maxGap: 2, startPos: 0, longShort: false,
     met: { beats: 3, sub: 2, subOn: false },
     pcs: [0, 2, 4, 5, 7, 9, 11, 8, 6], dyn: null, dynTarget: 8, gapOk: 20, hasRepeats: true,
     seq: rep => rep ? range(1, 16).concat(range(1, 16)) : range(1, 16),
@@ -31,11 +31,11 @@ const PIECES = {
       ['3.11.26', 'Data zadania utworu.']
     ],
     plan: [
-      { n: 'Puls prawej ręki', bpm: 60, d: 'Bez lewej ręki: kciuk na basowej strunie, i–m na strunie G w równych ósemkach. Dwie minuty, aż brzmi jak maszyna do szycia.' },
-      { n: 'Bas i ósemki', bpm: 60, d: 'Całość bez melodii. Sprawdź, czy ósemki są równe i ciche.' },
-      { n: 'Melodia i bas', bpm: 60, d: 'Bez ósemek: śpiewna linia palcem a nad basem. Słuchaj, czy półnuty trwają do końca.' },
-      { n: 'Frazami', bpm: 66, d: 'Każda z czterech fraz osobno, takty z „4x” i „5x” z powtórzeniami. Potem połącz frazy 1+2 i 3+4.' },
-      { n: 'Całość i tempo', bpm: 92, d: 'Trener tempa od 72 do 92 (o 4 co 4 takty). Nagraj i oceń; podnoś tempo, gdy wynik ma co najmniej 85.' }
+      { n: 'Puls prawej ręki', bpm: 40, d: 'Bez lewej ręki: kciuk na basowej strunie, i–m na strunie G w równych ósemkach. Dwie minuty, aż brzmi jak maszyna do szycia.' },
+      { n: 'Bas i ósemki', bpm: 40, d: 'Całość bez melodii. Sprawdź, czy ósemki są równe i ciche.' },
+      { n: 'Melodia i bas', bpm: 44, d: 'Bez ósemek: śpiewna linia palcem a nad basem. Słuchaj, czy półnuty trwają do końca.' },
+      { n: 'Frazami', bpm: 48, d: 'Każda z czterech fraz osobno, takty z „4x” i „5x” z powtórzeniami. Potem połącz frazy 1+2 i 3+4.' },
+      { n: 'Całość w tempie nauczyciela', bpm: 52, d: 'Trener tempa od 44 do 52, czyli do tempa z nagrania nauczyciela. Nagraj się i porównaj z wzorcem. Szybsze tempo ustal na lekcji.' }
     ],
     fix: {
       even: 'Ósemki w środku są nierówne. Zagraj sam puls i–m na otwartej strunie G z metronomem na ósemki, potem dodaj bas, a melodię na końcu.',
@@ -92,8 +92,8 @@ const PIECES = {
   bowers: {
     id: 'bowers', tab: 'Bowers', title: 'Ballad', composer: 'Timothy Bowers', years: 'ur. 1954', sub: 'nr 12, Andante', img: 'nuty/bowers.jpg', acc: '#a1366b',
     lead: 'Liryczna miniatura w 2/4: melodia toczy się ósemkami nad długimi basami, a w kilku miejscach melodię przejmuje bas (mf espressivo). Słowo klucz z nut to „p sotto voce sempre”: cały czas półgłosem.',
-    facts: [['Metrum', '2/4'], ['Tempo docelowe', '♩ = 69 (Andante)'], ['Takty', '26'], ['Dynamika', 'p · mf · f · mp · dim.']],
-    target: 69, start: 50, unit: '♩', epb: 2, epbar: 4, maxGap: 4, startPos: 0, longShort: false,
+    facts: [['Metrum', '2/4'], ['Tempo nauczyciela', '♩ ≈ 46 (nagranie)'], ['Takty', '26'], ['Dynamika', 'p · mf · f · mp · dim.']],
+    target: 46, start: 38, unit: '♩', epb: 2, epbar: 4, maxGap: 4, startPos: 0, longShort: false,
     met: { beats: 2, sub: 2, subOn: false },
     pcs: [0, 2, 4, 5, 7, 9, 11, 10], dynTarget: 13, gapOk: 12, hasRepeats: false,
     dyn: [[1, 1], [6, 3], [8, 4], [13, 2], [15, 3], [16, 4], [18, 3], [21, 4], [24, 3], [25, 1.5]],
@@ -127,11 +127,11 @@ const PIECES = {
       ['3.11.26', 'Data zadania utworu.']
     ],
     plan: [
-      { n: 'Sam bas', bpm: 50, d: 'Całość tylko basem: długie wartości, legato, melodie basowe (6–7, 13–14, 22) śpiewnie i z dynamiką.' },
-      { n: 'Sama góra', bpm: 50, d: 'Melodia ósemkowa p, równo, z oddechem na końcach linii.' },
-      { n: 'Razem, linia po linii', bpm: 54, d: 'Po pięć taktów (jedna linia nut). Pilnuj „górą ciszej” tam, gdzie śpiewa bas.' },
-      { n: 'Plan dynamiki', bpm: 60, d: 'Nagraj całość i sprawdź wykres dynamiki w ocenie: p, mf, f, mp, mf, f, mf, f, mf, dim. Kontrasty mają być widoczne.' },
-      { n: 'Całość z oddechem', bpm: 69, d: 'Trener tempa od 58 do 69. Lekkie rubato na końcach fraz, długa fermata na końcu.' }
+      { n: 'Sam bas', bpm: 38, d: 'Całość tylko basem: długie wartości, legato, melodie basowe (6–7, 13–14, 22) śpiewnie i z dynamiką.' },
+      { n: 'Sama góra', bpm: 38, d: 'Melodia ósemkowa p, równo, z oddechem na końcach linii.' },
+      { n: 'Razem, linia po linii', bpm: 40, d: 'Po pięć taktów (jedna linia nut). Pilnuj „górą ciszej” tam, gdzie śpiewa bas.' },
+      { n: 'Plan dynamiki', bpm: 44, d: 'Nagraj całość i sprawdź wykres dynamiki w ocenie: p, mf, f, mp, mf, f, mf, f, mf, dim. Kontrasty mają być widoczne.' },
+      { n: 'Całość z oddechem', bpm: 46, d: 'Trener tempa od 40 do 46, czyli do tempa z nagrania nauczyciela. Lekkie rubato na końcach fraz, długa fermata na końcu. Porównaj się z wzorcem.' }
     ],
     fix: {
       even: 'Ósemki melodii są nierówne. Ćwicz samą górę z metronomem na ósemki, tak żeby płynęła jak recytacja.',
@@ -279,8 +279,8 @@ const _b = PIECES.bowers; delete PIECES.bowers;
 PIECES.sor = {
   id: 'sor', tab: 'Sor', title: 'Andante', composer: 'Fernando Sor', years: '1778–1839', sub: 'op. 31 nr 1', img: 'nuty/sor.jpg', acc: '#1d8a5a',
   lead: 'Spokojne Andante w 3/4: śpiewna melodia na górze, długie basy pod spodem, a w części B także środkowy głos. Dwie części po 16 taktów (A i B), każda z powtórką. Zadanie od nauczyciela na zielonej karteczce: „Uważaj na półnuty (na czerwono)” i „2 linie na pamięć”.',
-  facts: [['Metrum', '3/4'], ['Tempo docelowe', '♩ = 80 (Andante)'], ['Takty', 'przedtakt + 32, z powtórkami'], ['Zadanie', '2 linie na pamięć']],
-  target: 80, start: 56, unit: '♩', epb: 1, epbar: 3, maxGap: 2, startPos: 2, longShort: false,
+  facts: [['Metrum', '3/4'], ['Tempo nauczyciela', '♩ ≈ 78 (nagranie)'], ['Takty', 'przedtakt + 32, z powtórkami'], ['Zadanie', '2 linie na pamięć']],
+  target: 78, start: 56, unit: '♩', epb: 1, epbar: 3, maxGap: 2, startPos: 2, longShort: false,
   met: { beats: 3, sub: 2, subOn: false },
   pcs: [0, 2, 4, 5, 7, 9, 11, 6], dynTarget: 9, gapOk: 18, hasRepeats: true,
   dyn: [[1, 3], [13, 4], [15, 3], [29, 4], [31, 1.5]],
@@ -317,7 +317,7 @@ PIECES.sor = {
     { n: 'Melodia z liczeniem', bpm: 56, d: 'Sama melodia, licząc na głos „raz, dwa, trzy”. Na czerwonych półnutach „raz, dwa” i dopiero na „trzy” następny dźwięk.' },
     { n: 'Razem, po cztery takty', bpm: 60, d: 'Melodia z basem, jedno zdanie naraz. W części B pilnuj, żeby środkowe G wchodziło na „dwa”.' },
     { n: 'Dwie linie na pamięć', bpm: 66, d: 'Zadanie z karteczki: takty 1–16 z pamięci. Użyj „Dziś ćwicz” i znikających nut.' },
-    { n: 'Całość z powtórkami', bpm: 80, d: 'Trener tempa od 66 do 80. Nagraj i oceń, zwłaszcza dynamikę mf i f.' }
+    { n: 'Całość z powtórkami', bpm: 78, d: 'Trener tempa od 66 do 78, czyli do tempa z nagrania nauczyciela. Nagraj się i porównaj z wzorcem, zwłaszcza dynamikę mf i f.' }
   ],
   fix: {
     even: 'Ćwierćnuty są nierówne. Licz na głos „raz, dwa, trzy” z metronomem na ćwierćnuty, a na półnutach trzymaj dwa kliknięcia.',
@@ -429,3 +429,16 @@ PIECES.sor.mem = {
 };
 PIECES.bowers = _b;
 }
+
+/* Nagrania nauczyciela (wzorzec): początki taktów w sekundach, wyznaczone przez dopasowanie nagrania do nut. */
+PIECES.giuliani.ref = { file: 'nagrania/giuliani.mp3', bpm: 52, bars: [3.715, 6.966, 10.31, 13.653, 17.322, 20.712, 24.242, 27.725, 31.533, 35.016, 38.592, 41.935, 45.743, 49.133, 52.616, 56.332, 59.768], labels: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"], mm: i => i,
+  order: rep => { const a = [...Array(16).keys()]; return rep ? a.concat(a) : a; }, note: 'Nauczyciel gra bez powtórki, w spokojnym tempie ♩ ≈ 52.' };
+PIECES.sor.ref = { file: 'nagrania/sor.mp3', bpm: 78, bars: [1.997, 2.647, 4.783, 7.059, 9.242, 11.471, 13.769, 15.557, 17.926, 20.666, 22.802, 25.124, 27.539, 29.722, 31.951, 34.319, 36.78, 38.452, 39.427, 41.703, 44.071, 46.44, 48.669, 51.037, 53.545, 56.007, 58.746, 60.976, 63.344, 65.829, 67.942, 70.217, 72.632, 75.651, 77.694], labels: ["przedtakt", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "przedtakt", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32"], mm: i => i,
+  order: rep => { const A = [0, ...Array.from({ length: 16 }, (_, i) => i + 1)], B = [17, ...Array.from({ length: 16 }, (_, i) => i + 18)]; return rep ? A.concat(A, B, B) : A.concat(B); }, note: 'Nauczyciel gra bez powtórek, ♩ ≈ 78.' };
+PIECES.bowers.ref = { file: 'nagrania/bowers.mp3', bpm: 46, bars: [1.974, 4.458, 7.024, 9.555, 12.098, 14.559, 17.16, 19.598, 22.372, 24.903, 27.62, 30.035, 32.821, 35.387, 38.104, 40.739, 43.41, 46.243, 48.913, 51.63, 54.288, 57.098, 59.907, 62.659, 65.411, 68.058, 72.161], labels: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26"], mm: null,
+  order: () => [...Array(26).keys()], note: 'Nauczyciel gra spokojnie, ♩ ≈ 46.' };
+
+/* Statystyki gry nauczyciela (z analizy jego nagrań): ocena karze dopiero to, co wykracza poza jego naturalne rubato i akcenty. */
+PIECES.giuliani.ref.stats = {"cv": 4.5, "even": 8.5, "gallop": false, "drift": -2.8, "dyn": 16.5, "spm": 3, "gap": 2};
+PIECES.sor.ref.stats = {"cv": 6.8, "even": 5.1, "gallop": false, "drift": -0.4, "dyn": 17, "spm": 1.6, "gap": 0};
+PIECES.bowers.ref.stats = {"cv": 4.9, "even": 5.2, "gallop": false, "drift": -9.5, "dyn": 14.9, "spm": 8.3, "gap": 0};

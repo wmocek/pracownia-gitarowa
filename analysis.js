@@ -171,10 +171,10 @@ const GA = (() => {
       const n = clamp(Math.round((T[k] - T[k - 1]) / El[k - 1]), 1, maxG);
       nq.push(n); posE.push(posE[k - 1] + n);
     }
-    const barIdx = posE.map(p => Math.floor(p / epbar));
-    const labels = P.seq(opts.repeats);
+    const labels = opts.labels || P.seq(opts.repeats);
+    const barIdx = opts.barOf ? T.map(t => opts.barOf(t)) : posE.map(p => Math.floor(p / epbar));
     const lab = i => labels[clamp(i, 0, labels.length - 1)];
-    const barsPlayed = barIdx[barIdx.length - 1] - Math.floor(P.startPos / epbar) + 1;
+    const barsPlayed = opts.barOf ? new Set(barIdx).size : barIdx[barIdx.length - 1] - Math.floor(P.startPos / epbar) + 1;
 
     // odcinki za szybko / za wolno
     const segs = []; let run = null;
@@ -308,6 +308,150 @@ const GA = (() => {
       scores: { rhythm: Math.round(sRhythm), flow: Math.round(sFlow), sound: Math.round(sSound), stab: Math.round(sStab), even: Math.round(sEven), dyn: Math.round(clamp(sDyn, 0, 100)), clean: Math.round(sClean), tune: Math.round(sTune), total }
     };
   }
-  return { analyze, SR, median, yin };
+
+  /* ---------- porównanie z nagraniem nauczyciela (chroma + DTW) ---------- */
+  const CN = 8192, CH = 2048;
+  async function chroma(x, tick = async () => {}) {
+    let pk = 0; for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > pk) pk = v; }
+    const g = pk > 0 ? 0.9 / pk : 1;
+    const n = Math.max(1, Math.floor((x.length - CN) / CH) + 1), C = new Float32Array(n * 12), E = new Float32Array(n);
+    const win = new Float64Array(CN).map((_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (CN - 1)));
+    const re = new Float64Array(CN), im = new Float64Array(CN), pcOf = new Int8Array(CN / 2).fill(-1);
+    for (let k = 1; k < CN / 2; k++) { const f = k * SR / CN; if (f >= 70 && f <= 2100) pcOf[k] = ((Math.round(12 * Math.log2(f / 440)) + 69) % 12 + 12) % 12; }
+    for (let f = 0; f < n; f++) {
+      const o = f * CH; let e = 0;
+      for (let i = 0; i < CN; i++) { const v = (x[o + i] || 0) * g; e += v * v; re[i] = v * win[i]; im[i] = 0; }
+      fft(re, im);
+      const c = new Float64Array(12);
+      for (let k = 1; k < CN / 2; k++) if (pcOf[k] >= 0) c[pcOf[k]] += Math.log1p(10 * Math.hypot(re[k], im[k]));
+      let nn = 0; for (let p = 0; p < 12; p++) { c[p] = c[p] * c[p]; nn += c[p] * c[p]; }
+      nn = Math.sqrt(nn) || 1; for (let p = 0; p < 12; p++) C[f * 12 + p] = c[p] / nn;
+      E[f] = 10 * Math.log10(e / CN + 1e-12);
+      if (f % 150 === 0) await tick(f / n);
+    }
+    return { C, E, n, hop: CH / SR };
+  }
+  function dtwSub(A, nA, B, nB, pen = 0.12) {
+    const D = new Float32Array(nA * nB), Pth = new Uint8Array(nA * nB);
+    const d = (i, j) => { let s = 0; for (let p = 0; p < 12; p++) s += A[i * 12 + p] * B[j * 12 + p]; return 1 - s; };
+    for (let j = 0; j < nB; j++) { D[j] = d(0, j); Pth[j] = 3; }
+    for (let i = 1; i < nA; i++) {
+      const r = i * nB, q = (i - 1) * nB;
+      D[r] = D[q] + d(i, 0) + pen; Pth[r] = 1;
+      for (let j = 1; j < nB; j++) {
+        const a = D[q + j - 1], b = D[q + j] + pen, c = D[r + j - 1] + pen;
+        let m = a, w = 0; if (b < m) { m = b; w = 1; } if (c < m) { m = c; w = 2; }
+        D[r + j] = m + d(i, j); Pth[r + j] = w;
+      }
+    }
+    let j = 0, best = Infinity; const L = (nA - 1) * nB;
+    for (let k = 0; k < nB; k++) if (D[L + k] < best) { best = D[L + k]; j = k; }
+    const path = []; let i = nA - 1;
+    while (true) {
+      path.push([i, j, 1 - d(i, j)]);
+      const w = Pth[i * nB + j];
+      if (w === 3 || (i === 0 && j === 0)) break;
+      if (w === 0) { i--; j--; } else if (w === 1) i--; else j--;
+      if (i < 0 || j < 0) break;
+    }
+    return path.reverse();
+  }
+  // ref: { ch (chroma of reference), bars: [t...], order: [refBarIdx...], labels: [...] }
+  async function compare(x, ref, tick = async () => {}) {
+    const S = await chroma(x, v => tick(0.5 * v));
+    // przytnij ciszę na początku i końcu
+    let mx = -200; for (let f = 0; f < S.n; f++) mx = Math.max(mx, S.E[f]);
+    let s0 = 0, s1 = S.n - 1; while (s0 < S.n - 1 && S.E[s0] < mx - 35) s0++; while (s1 > s0 && S.E[s1] < mx - 35) s1--;
+    const nA = s1 - s0 + 1; if (nA < 20) throw new Error('Za krótkie nagranie do porównania.');
+    const A = S.C.subarray(s0 * 12, (s1 + 1) * 12);
+    // sklej wzorzec w kolejności taktów wykonania
+    const R = ref.ch, hop = R.hop, rf = t => Math.max(0, Math.min(R.n - 1, Math.round(t / hop)));
+    const segs = [], parts = []; let tot = 0;
+    ref.order.forEach((b, k) => { const a = rf(ref.bars[b]), z = Math.max(a + 1, rf(ref.bars[b + 1])); segs.push({ k, a, z, off: tot }); tot += z - a; parts.push([a, z]); });
+    const B = new Float32Array(tot * 12), BE = new Float32Array(tot), barOfB = new Int16Array(tot);
+    segs.forEach(sg => { B.set(R.C.subarray(sg.a * 12, sg.z * 12), sg.off * 12); BE.set(R.E.subarray(sg.a, sg.z), sg.off); barOfB.fill(sg.k, sg.off, sg.off + sg.z - sg.a); });
+    await tick(0.6);
+    const center = (X, n, E, thr, w) => {
+      const m = new Float64Array(12); let c = 0;
+      for (let f = 0; f < n; f++) if (!E || E[f] > thr) { for (let p = 0; p < 12; p++) m[p] += X[f * 12 + p]; c++; }
+      const Y = new Float32Array(n * 12);
+      for (let f = 0; f < n; f++) { let nn = 0; for (let p = 0; p < 12; p++) { const v = Math.max(0, X[f * 12 + p] - w * m[p] / (c || 1)); Y[f * 12 + p] = v; nn += v * v; } nn = Math.sqrt(nn) || 1; for (let p = 0; p < 12; p++) Y[f * 12 + p] /= nn; }
+      return Y;
+    };
+    const W = ref.center ?? 0.7;
+    const A2 = center(A, nA, S.E.subarray(s0, s1 + 1), mx - 45, W), B2 = center(B, tot, null, 0, W);
+    const path = dtwSub(A2, nA, B2, tot);
+    await tick(0.9);
+    // student frame -> bar (kolejność wykonania) i podobieństwo
+    const fr = new Int32Array(nA).fill(-1), sim = new Float32Array(nA);
+    for (const [i, j, s] of path) { if (fr[i] < 0) fr[i] = j; sim[i] = Math.max(sim[i], s); }
+    const nb = ref.order.length, bStart = new Array(nb).fill(null), bSim = Array.from({ length: nb }, () => []), bDb = Array.from({ length: nb }, () => []), rDb = Array.from({ length: nb }, () => []);
+    for (let i = 0; i < nA; i++) { const k = barOfB[fr[i]]; if (bStart[k] === null) bStart[k] = (s0 + i) * S.hop; if (S.E[s0 + i] > mx - 45) { bSim[k].push(sim[i]); bDb[k].push(S.E[s0 + i]); rDb[k].push(BE[fr[i]]); } }
+    const mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
+    const bars = ref.order.map((b, k) => ({ k, label: ref.labels[k], t: bStart[k], sim: bSim[k].length ? mean(bSim[k]) : null, db: bDb[k].length ? mean(bDb[k]) : null, rdb: rDb[k].length ? mean(rDb[k]) : null, rdur: ref.bars[b + 1] - ref.bars[b] }));
+    const played = bars.filter(b => b.t !== null && b.sim !== null);
+    for (let k = 0; k < nb; k++) if (bars[k].t !== null) { let n = k + 1; while (n < nb && bars[n].t === null) n++; bars[k].dur = (n < nb ? bars[n].t : (s1 + 1) * S.hop) - bars[k].t; }
+    const simAll = mean(played.map(b => b.sim));
+    // dynamika: kształt (po odjęciu średniej) student vs nauczyciel
+    const ds = played.filter(b => b.db !== null), ms = mean(ds.map(b => b.db)), mr = mean(ds.map(b => b.rdb));
+    let nu = 0, va = 0, vb = 0; for (const b of ds) { nu += (b.db - ms) * (b.rdb - mr); va += (b.db - ms) ** 2; vb += (b.rdb - mr) ** 2; }
+    const dynCorr = va && vb ? nu / Math.sqrt(va * vb) : NaN;
+    const refRange = Math.max(...ds.map(b => b.rdb)) - Math.min(...ds.map(b => b.rdb)), stRange = Math.max(...ds.map(b => b.db)) - Math.min(...ds.map(b => b.db));
+    // tempo względem nauczyciela
+    const pd = played.filter(b => b.dur > 0 && b.rdur > 0);
+    const ratio = pd.reduce((s, b) => s + b.rdur, 0) / (pd.reduce((s, b) => s + b.dur, 0) || 1);
+    const barOf = t => { const i = Math.max(0, Math.min(nA - 1, Math.round(t / S.hop) - s0)); return barOfB[fr[i]]; };
+    return { sim: simAll, bars, dynCorr, refRange, stRange, ratio, barOf, labels: ref.labels, coverage: played.length / nb };
+  }
+
+  /* Ocena względem nauczyciela: progi z jego nagrania, zawahania i tempo fraz z dopasowania takt po takcie. */
+  function rescore(r, c, st, P) {
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
+    const bars = c.bars.filter(b => b.t !== null && b.dur > 0 && b.rdur > 0);
+    // zawahania: takt trwa dużo dłużej, niż wynika z tempa ucznia i proporcji nauczyciela
+    const hes = [], T = r.onsets, iois = T.slice(1).map((t, i) => t - T[i]).sort((a, b) => a - b), medI = iois[iois.length >> 1] || 0.4;
+    bars.forEach((b, i) => {
+      if (i === 0 || i === bars.length - 1) return;
+      const exp = b.rdur / c.ratio;
+      let gap = 0, gt = b.t;
+      for (let k = 1; k < T.length; k++) if (T[k - 1] >= b.t - 0.05 && T[k - 1] < b.t + b.dur) { const v = T[k] - T[k - 1]; if (v > gap) { gap = v; gt = T[k - 1]; } }
+      if (b.dur - exp > 0.6 && gap > Math.max(1.0, medI * 2.5)) hes.push({ t: gt, len: gap, type: gap > Math.max(2.0, medI * 4) ? 'stop' : 'hes', bar: b.label, barNo: P.num(b.label) });
+    });
+    // tempo fraz względem ucznia jako całości
+    const segs = [];
+    (P.mem ? P.mem.phrases : []).forEach(ph => {
+      const bs = bars.filter(b => { const n = P.num(b.label); return n >= ph.first && n <= ph.last; });
+      if (bs.length < 2) return;
+      const rr = bs.reduce((s, b) => s + b.rdur, 0) / bs.reduce((s, b) => s + b.dur, 0), dev = rr / c.ratio - 1;
+      if (Math.abs(dev) > 0.25) segs.push({ dir: dev > 0 ? 1 : -1, pct: Math.round(dev * 100), from: bs[0].label, to: bs[bs.length - 1].label, phrase: ph.n });
+    });
+    // takty brzmiące inaczej
+    const sims = bars.filter(b => b.sim !== null).map(b => b.sim).sort((a, b) => a - b), med = sims.length ? sims[sims.length >> 1] : 0;
+    const odd = bars.filter((b, i) => b.sim !== null && i > 0 && i < bars.length - 1 && (b.sim < med - 0.18 || b.sim < 0.55)).map(b => b.label);
+    // dynamika względem nauczyciela: najwięcej brakuje tam, gdzie nauczyciel jest głośniej
+    const ds = bars.filter((b, i) => b.db !== null && b.rdb !== null && i > 0 && i < bars.length - 1), ms = mean(ds.map(b => b.db)), mr = mean(ds.map(b => b.rdb));
+    const louder = ds.map(b => ({ label: b.label, d: (b.rdb - mr) - (b.db - ms) })).filter(x => x.d > 4).sort((a, b) => b.d - a.d).slice(0, 4).map(x => x.label);
+    const minutes = Math.max(r.duration / 60, 0.25);
+    const sStab = clamp(100 - Math.max(0, r.cv - Math.max(3, st.cv * 1.15)) * 7, 0, 100);
+    const sEven = isNaN(r.evenMAD) ? 75 : clamp(100 - Math.max(0, r.evenMAD - Math.max(5, st.even * 1.15)) * 4, 0, 100) - (r.gallop && !st.gallop ? 12 : 0);
+    const sRhythm = clamp((sStab + sEven) / 2, 0, 100);
+    const hesW = hes.reduce((s, h) => s + (h.type === 'stop' ? 2 : 1), 0) / minutes;
+    const sFlow = clamp(100 - hesW * 16 - segs.length * 6 - Math.max(0, Math.abs(r.drift - st.drift) - 8) * 2, 0, 100);
+    const sShape = isNaN(c.dynCorr) ? 60 : clamp((c.dynCorr - 0.1) / 0.6 * 100, 0, 100);
+    const sRange = clamp(c.stRange / Math.max(3, 0.7 * c.refRange) * 100, 0, 100);
+    const sDyn = (sShape + sRange) / 2;
+    const sClean = clamp(100 - Math.max(0, r.spikes.length / minutes - (st.spm * 1.5 + 2)) * 4 - Math.max(0, r.gapPct - Math.max(P.gapOk, st.gap + 10)) * 1.5, 0, 100);
+    const sTune = r.scores.tune;
+    const sSound = (sDyn + sClean + sTune) / 3;
+    const sMatch = clamp((c.sim - 0.70) / 0.22 * 100 - odd.length * 12, 0, 100);
+    let total = Math.round(0.28 * sRhythm + 0.22 * sFlow + 0.2 * sSound + 0.3 * sMatch);
+    r.mismatch = c.sim < 0.8 || c.coverage < 0.25;
+    if (r.mismatch) total = Math.min(total, 40);
+    r.hes = hes; r.tempoSegs = segs; r.odd = odd; r.louder = louder; r.cmp = c;
+    r.tempoPct = c.ratio * 100;
+    r.scores = Object.assign(r.scores, { rhythm: Math.round(sRhythm), flow: Math.round(sFlow), sound: Math.round(sSound), stab: Math.round(sStab), even: Math.round(sEven), dyn: Math.round(sDyn), clean: Math.round(sClean), match: Math.round(sMatch), total });
+    return r;
+  }
+  return { analyze, SR, median, yin, chroma, compare, rescore };
 })();
 if (typeof module !== 'undefined') module.exports = GA;

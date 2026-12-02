@@ -30,7 +30,7 @@ function show(id) {
   renderHist();
   if (!P.abc) view = 'photo'; else if (view === 'photo' && !show.touched) view = 'clean';
   mem.level = store.get('gp.lvl', {})[P.id] || 0; mem.focus = -1; mem.chal = null; mem.peek = false; $('chal').hidden = true;
-  renderMem(); showScore();
+  setupRef(); renderMem(); showScore();
 }
 function route() { show((location.hash || '').slice(1)); }
 window.addEventListener('hashchange', () => { if (PIECES[location.hash.slice(1)]) route(); });
@@ -130,7 +130,7 @@ const LV = [
   ['Pusto', 'Zostają same pięciolinie z numerami taktów. Nuty grasz z pamięci.'],
   ['Bez nut', 'Nut nie ma wcale, jest tylko mapa fraz. Całość grasz z pamięci.']
 ];
-const mem = { level: 0, focus: -1, same: false, peek: false, chal: null };
+const mem = { level: 0, focus: -1, same: false, peek: false, chal: null, count: true };
 const memAll = () => store.get('gp.mem', {});
 const memOf = () => { const a = memAll()[P.id] || {}; a.stars = a.stars || []; a.days = a.days || []; return a; };
 const memSave = m => { const a = memAll(); a[P.id] = m; store.set('gp.mem', a); };
@@ -164,7 +164,13 @@ function memoView(el) {
 function photoView(el) {
   const ph = P.mem.photo, L = ph.left, masks = [], cut = s => Array.isArray(ph.cut) ? ph.cut[s] : ph.cut;
   const sysOf = i => { const p = P.mem.phrases[i]; return p && p.sys !== undefined ? p.sys : i; };
-  const box = (s, x0, cls, label) => { const [y0, y1] = ph.sys[s]; masks.push(`<div class="mask ${cls}" data-s="${s}" style="left:${x0 * 100}%;right:0;top:${y0 / ph.H * 100}%;height:${(y1 - y0) / ph.H * 100}%">${label}</div>`); };
+  const nc = mem.count ? noteCounts() : null;
+  const sysMM = (s, cutMode) => { const ps = P.mem.phrases.filter((p, i) => (p.sys !== undefined ? p.sys : i) === s); let out = []; ps.forEach((p, j) => (p.mm || []).forEach((m, i) => { if (!(cutMode && j === 0 && i < (p.start || 1))) out.push(m); })); return out; };
+  const box = (s, x0, cls, label) => {
+    const [y0, y1] = ph.sys[s];
+    if (nc && label && cls !== 'dim') { const n = sysMM(s, x0 > L + 0.01).reduce((t, m) => t + (nc[m] || 0), 0); if (n) label += ` · ${n} ${plural(n)}`; }
+    masks.push(`<div class="mask ${cls}" data-s="${s}" style="left:${x0 * 100}%;right:0;top:${y0 / ph.H * 100}%;height:${(y1 - y0) / ph.H * 100}%">${label}</div>`);
+  };
   if (!mem.peek) {
     const cs = mem.chal !== null ? sysOf(mem.chal) : -1, fs = mem.focus >= 0 ? sysOf(mem.focus) : -1;
     ph.sys.forEach((_, s) => {
@@ -183,6 +189,31 @@ function photoView(el) {
   el.innerHTML = `<div class="ph"><img src="${P.img}" alt="Nuty: ${esc(P.title)}, kopia z dopiskami nauczyciela">${masks.join('')}</div>`;
   el.querySelector('img').addEventListener('error', () => { el.innerHTML = `<p class="empty">Brak zdjęcia nut (plik ${esc(P.img)}).</p>`; });
   el.querySelectorAll('.mask:not(.dim)').forEach(m => m.addEventListener('click', () => { m.classList.add('peek'); if (rec) recHints++; setTimeout(() => m.classList.remove('peek'), 2000); }));
+}
+const plural = n => n === 1 ? 'nuta' : (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14)) ? 'nuty' : 'nut';
+function ghostCounts(el, H) {
+  const svg = el.querySelector('svg'); if (!svg) return;
+  const NS = 'http://www.w3.org/2000/svg', line = {}, cnt = {};
+  const ln = e => +(/abcjs-l(\d+)/.exec(e.getAttribute('class')) || [0, 0])[1];
+  el.querySelectorAll('.abcjs-bar').forEach(b => { const l = ln(b), bb = b.getBBox(); if (!line[l] || bb.height > line[l].h) line[l] = { top: bb.y, h: bb.height }; });
+  el.querySelectorAll('.abcjs-note').forEach(g => {
+    const m = +(/abcjs-mm(\d+)/.exec(g.getAttribute('class')) || [])[1]; if (!H.has(m)) return;
+    const l = ln(g), L = line[l]; if (!L) return;
+    const heads = [...g.querySelectorAll('.abcjs-notehead')];
+    heads.forEach((h, j) => {
+      const bb = h.getBBox(), c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', bb.x + bb.width / 2); c.setAttribute('cy', L.top + L.h / 2 + (j - (heads.length - 1) / 2) * 9); c.setAttribute('r', 4.2); c.setAttribute('class', 'gdot'); svg.appendChild(c);
+      const k = m + ':' + l; (cnt[k] = cnt[k] || { n: 0, x0: 1e9, x1: -1e9, top: L.top }); cnt[k].n++; cnt[k].x0 = Math.min(cnt[k].x0, bb.x); cnt[k].x1 = Math.max(cnt[k].x1, bb.x + bb.width);
+    });
+  });
+  for (const k in cnt) { const c = cnt[k], t = document.createElementNS(NS, 'text'); t.setAttribute('x', (c.x0 + c.x1) / 2); t.setAttribute('y', c.top - 6); t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'gcount'); t.textContent = `${c.n} ${plural(c.n)}`; svg.appendChild(t); }
+}
+function noteCounts() {
+  if (P._nc || !P.abc || !window.ABCJS) return P._nc || null;
+  const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-9999px;top:0;width:1000px'; document.body.appendChild(d);
+  try { ABCJS.renderAbc(d, P.abc, { add_classes: true }); } catch { d.remove(); return null; }
+  const nc = {}; d.querySelectorAll('.abcjs-note').forEach(g => { const m = +(/abcjs-mm(\d+)/.exec(g.getAttribute('class')) || [])[1]; nc[m] = (nc[m] || 0) + g.querySelectorAll('.abcjs-notehead').length; });
+  d.remove(); return (P._nc = nc);
 }
 function renderScore(el, big) {
   el.removeAttribute('style'); el.className = el.className.replace(/\s*abcjs-container/g, '');
@@ -203,6 +234,8 @@ function renderScore(el, big) {
       else if (D.has(m)) e.style.opacity = '.16';
       else if (col[m]) for (const c of [e, ...e.querySelectorAll('*')]) { c.style.fill = col[m]; if (c.getAttribute('stroke') && c.getAttribute('stroke') !== 'none') c.style.stroke = col[m]; }
     }
+    if (mem.count && H.size) ghostCounts(el, H);
+    if (refCur >= 0) markBar(refCur);
   } catch { photoView(el); }
 }
 function syncSeg() {
@@ -217,6 +250,9 @@ function showScore() {
   const clean = P.abc && view === 'clean';
   $('scoreNote').textContent = clean || !P.abc ? P.abcNote : 'Twoja kopia nut z dopiskami nauczyciela. Kliknij zakryty fragment, żeby na chwilę go podejrzeć.';
   $('lvlInfo').textContent = mem.chal !== null ? 'Losowy start: widać tylko pierwszy takt wybranej frazy.' : `${LV[mem.level][0]}: ${LV[mem.level][1]}${mem.focus >= 0 ? ` Ćwiczysz: ${P.mem.phrases[mem.focus].n.toLowerCase()} (${P.mem.phrases[mem.focus].bars}).` : ''}`;
+  const cntOk = (mem.level >= 1 && mem.level <= 3) || mem.chal !== null, cntData = !!P.abc;
+  $('cntOn').disabled = !cntOk || !cntData; $('cntWrap').style.opacity = cntOk && cntData ? '' : '.45';
+  $('cntWrap').title = cntData ? 'Szare kropki pokazują, ile nut jest w zakrytym takcie (bez wysokości dźwięku).' : 'Dla tego utworu nie ma czytelnych nut, więc nie da się policzyć zakrytych dźwięków.';
   const sameOk = clean && P.mem.same.length && mem.level < 3;
   $('sameOn').disabled = !sameOk; $('sameOn').closest('label').style.opacity = sameOk ? '' : '.45';
   $('sameList').innerHTML = sameOk && mem.same ? P.mem.same.map(g => `<div><i style="background:${g.c}"></i>${g.t}</div>`).join('') : '';
@@ -229,7 +265,79 @@ for (const id of ['lvlSeg', 'recLvl']) {
 }
 function setLevel(l) { mem.level = l; mem.chal = null; $('chal').hidden = true; const a = store.get('gp.lvl', {}); a[P.id] = l; store.set('gp.lvl', a); showScore(); }
 $('sameOn').addEventListener('change', e => { mem.same = e.target.checked; showScore(); });
+$('cntOn').addEventListener('change', e => { mem.count = e.target.checked; showScore(); });
 $('focusSel').addEventListener('change', e => { mem.focus = +e.target.value; mem.chal = null; $('chal').hidden = true; showScore(); });
+
+
+/* ---------- wzorzec: nagranie nauczyciela ---------- */
+let refCur = -1;
+const refCache = {};
+async function refData() {
+  if (!P.ref) return null;
+  if (refCache[P.id]) return refCache[P.id];
+  const raw = await (await fetch(P.ref.file)).arrayBuffer();
+  const c = ac(); const buf = await new Promise((res, rej) => { const p = c.decodeAudioData(raw, res, rej); if (p && p.then) p.then(res, rej); });
+  const off = new OfflineAudioContext(1, Math.ceil(buf.duration * GA.SR), GA.SR);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  const mono = (await off.startRendering()).getChannelData(0);
+  return (refCache[P.id] = { ch: await GA.chroma(mono) });
+}
+function refRange(i) {
+  const R = P.ref, n = R.labels.length;
+  if (i < 0) return [0, R.bars[n] + 1.5];
+  const ph = P.mem.phrases[i];
+  const idx = R.labels.map((l, k) => k).filter(k => R.labels[k] !== 'przedtakt' && P.num(R.labels[k]) >= ph.first && P.num(R.labels[k]) <= ph.last);
+  if (!idx.length) return [0, R.bars[n]];
+  let s = Math.min(...idx); const z = Math.max(...idx);
+  if ((ph.first === 0 || ph.start === 2) && s > 0 && R.labels[s - 1] === 'przedtakt') s--;
+  return [Math.max(0, R.bars[s] - 0.2), R.bars[z + 1]];
+}
+function refBarAt(t) { const b = P.ref.bars; let k = -1; for (let i = 0; i < b.length - 1; i++) if (t >= b[i] - 0.05) k = i; return t > b[b.length - 1] ? -1 : k; }
+function markBar(k) {
+  for (const el of [$('scoreBox'), $('recScore')]) {
+    el.querySelectorAll('.cur').forEach(e => e.classList.remove('cur'));
+    el.querySelectorAll('.sysmark').forEach(e => e.remove());
+    if (k < 0 || !P.ref) continue;
+    const mm = P.ref.mm ? P.ref.mm(k) : null;
+    if (mm !== null && el.querySelector('svg')) { el.querySelectorAll(`.abcjs-mm${mm}`).forEach(e => { if (!e.matches('.abcjs-bar,.abcjs-bar-number,.abcjs-ending')) e.classList.add('cur'); }); continue; }
+    const ph = el.querySelector('.ph'); if (!ph) continue;
+    const n = P.num(P.ref.labels[k]), pi = P.mem.phrases.findIndex(p => n >= p.first && n <= p.last); if (pi < 0) continue;
+    const s = P.mem.phrases[pi].sys !== undefined ? P.mem.phrases[pi].sys : pi, [y0, y1] = P.mem.photo.sys[s], H = P.mem.photo.H;
+    const d = document.createElement('div'); d.className = 'sysmark'; d.style.top = (y0 / H * 100) + '%'; d.style.height = ((y1 - y0) / H * 100) + '%'; ph.appendChild(d);
+  }
+}
+function setupRef() {
+  const a = $('refAudio'); a.pause(); refCur = -1; markBar(-1);
+  $('refBar').hidden = !P.ref;
+  if (!P.ref) { $('refNote').textContent = ''; a.removeAttribute('src'); return; }
+  a.src = P.ref.file; a.playbackRate = +$('refSpeed').value; a.preservesPitch = true;
+  $('refPhrase').innerHTML = '<option value="-1">Cały utwór</option>' + P.mem.phrases.map((p, i) => `<option value="${i}">${p.n} · ${p.bars}</option>`).join('');
+  $('refTime').textContent = '0:00'; $('refNo').textContent = 'takt –'; $('refPlay').textContent = '▶';
+  $('refNote').textContent = `${P.ref.note} Podświetlony takt w nutach pokazuje, gdzie nauczyciel właśnie gra. To nagranie jest też wzorcem przy ocenie Twoich nagrań.`;
+}
+function refTick() {
+  const a = $('refAudio'); if (a.paused) return;
+  const [s, z] = refRange(+$('refPhrase').value);
+  if (a.currentTime >= z) { if ($('refLoop').checked) a.currentTime = s; else { a.pause(); return; } }
+  $('refTime').textContent = `${mmss(a.currentTime)} / ${mmss(a.duration || 0)}`;
+  const k = refBarAt(a.currentTime);
+  if (k !== refCur) { refCur = k; markBar(k); $('refNo').textContent = k < 0 ? 'takt –' : (P.ref.labels[k] === 'przedtakt' ? 'przedtakt' : `takt ${P.ref.labels[k]}`); }
+  requestAnimationFrame(refTick);
+}
+$('refPlay').addEventListener('click', () => {
+  const a = $('refAudio');
+  if (!a.paused) { a.pause(); return; }
+  const [s, z] = refRange(+$('refPhrase').value);
+  if (a.currentTime < s - 0.3 || a.currentTime >= z - 0.1) a.currentTime = s;
+  a.playbackRate = +$('refSpeed').value; a.preservesPitch = true; a.webkitPreservesPitch = true;
+  a.play().then(() => requestAnimationFrame(refTick)).catch(() => { $('refNote').textContent = 'Nie udało się odtworzyć nagrania nauczyciela w tej przeglądarce.'; });
+});
+$('refAudio').addEventListener('play', () => { $('refPlay').textContent = '❚❚'; });
+$('refAudio').addEventListener('pause', () => { $('refPlay').textContent = '▶'; refCur = -1; markBar(-1); });
+$('refPhrase').addEventListener('change', () => { const a = $('refAudio'); a.currentTime = refRange(+$('refPhrase').value)[0]; });
+$('refSpeed').addEventListener('change', e => { const a = $('refAudio'); a.playbackRate = +e.target.value; a.preservesPitch = true; a.webkitPreservesPitch = true; });
+function playRefSpan(t0, t1) { const a = $('refAudio'); a.pause(); a.currentTime = t0; a.playbackRate = +$('refSpeed').value; a.play().then(() => { const stop = () => { if (a.currentTime >= t1) a.pause(); else if (!a.paused) requestAnimationFrame(stop); }; requestAnimationFrame(stop); requestAnimationFrame(refTick); }).catch(() => {}); }
+function playMineSpan(t0, t1) { const a = $('audio'); a.pause(); a.currentTime = t0; a.play().then(() => { const stop = () => { if (a.currentTime >= t1) a.pause(); else if (!a.paused) requestAnimationFrame(stop); }; requestAnimationFrame(stop); }).catch(() => {}); }
 
 /* ---------- mapa pamięci, plan na dziś, losowy start ---------- */
 const STEPS = ['Nowa fraza. Zagraj ją trzy razy z nut (poziom „Wszystko”), potem przełącz na „Dziurawe”.', 'Poziom „Początki”: widać tylko pierwszy takt frazy, a resztę grasz z pamięci.', 'Poziom „Pusto”, a potem zagraj od tej frazy aż do końca utworu.'];
@@ -340,7 +448,18 @@ async function run(file, meta = null) {
     const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
     const mono = (await off.startRendering()).getChannelData(0);
     toast('Analizuję…');
-    const r = await GA.analyze(mono, P, { repeats: P.hasRepeats && $('repeats').checked, tick: v => new Promise(ok => { prog(0.05 + v * 0.95); setTimeout(ok, 0); }) });
+    const rep = P.hasRepeats && $('repeats').checked, tk = (a, b) => v => new Promise(ok => { prog(a + v * (b - a)); setTimeout(ok, 0); });
+    let cmp = null;
+    if (P.ref) {
+      try {
+        toast('Porównuję z nagraniem nauczyciela…');
+        const R = await refData(), order = P.ref.order(rep);
+        cmp = await GA.compare(mono, { ch: R.ch, bars: P.ref.bars, order, labels: order.map(i => P.ref.labels[i]), center: 0.7 }, tk(0.05, 0.45));
+      } catch (e) { cmp = null; }
+      toast('Analizuję…');
+    }
+    let r = await GA.analyze(mono, P, { repeats: rep, barOf: cmp ? cmp.barOf : null, labels: cmp ? cmp.labels : null, tick: tk(cmp ? 0.45 : 0.05, 1) });
+    if (cmp) r = GA.rescore(r, cmp, P.ref.stats, P);
     r.file = file; r.meta = meta; last = r; if (meta && meta.level >= 2) markDay(); toast(''); $('prog').style.display = 'none';
     $('audio').src = URL.createObjectURL(file);
     render(r); saveHist(r);
@@ -359,10 +478,18 @@ const barList = a => { const u = uniq(a).slice(0, 6); return u.length ? (u.lengt
 function feedback(r) {
   const I = [], G = [];
   const add = (sev, h, p, tip) => I.push({ sev, h, p, tip });
-  const tp = r.tempoPct;
-  if (tp < 70) add(1, `Tempo: ${fmt(tp)}% docelowego`, `Grasz około ${P.unit} = ${fmt(r.bpm)}. To dobry etap nauki, o ile wszystko jest równe.`, `Podnoś tempo o 4 dopiero wtedy, gdy ocena ma co najmniej 85. Ustaw trener tempa od ${Math.round(r.bpm)} do ${Math.min(P.target, Math.round(r.bpm) + 12)}.`);
-  else if (tp > 110) add(2, `Za szybko: ${fmt(tp)}% docelowego tempa`, `Około ${P.unit} = ${fmt(r.bpm)}, a docelowo ${P.target}. W szybkim tempie najpierw gubi się równość i dynamika.`, `Zwolnij do ${P.unit} = ${P.target} i zagraj z metronomem.`);
-  else G.push(['Tempo', `Około ${P.unit} = ${fmt(r.bpm)}, czyli ${fmt(tp)}% docelowego.`]);
+  if (r.mismatch) add(3, 'To nagranie nie pasuje do wzorca nauczyciela', `Zgodność dźwięków tylko ${fmt(r.cmp.sim * 100)}%. Sprawdź, czy przełącznik w prawym górnym rogu pokazuje właściwy utwór i czy dobrze ustawione są powtórki. Jeśli zagrany był tylko fragment, ocena jest przybliżona.`, '');
+  if (r.cmp) {
+    if (r.odd.length) add(3, `Te takty brzmią inaczej niż u nauczyciela: ${r.odd.slice(0, 6).join(', ')}`, 'Najczęściej to inny albo brakujący dźwięk, brzęcząca struna albo pomylony bas.', 'Kliknij te takty na mapie w „Porównaniu z nauczycielem”, posłuchaj obu wersji i sprawdź nuty. Potem zagraj każdy takt trzy razy powoli.');
+    else G.push(['Dźwięki jak u nauczyciela', `Zgodność ${fmt(r.cmp.sim * 100)}%, żaden takt wyraźnie nie odstaje.`]);
+    if (r.louder.length) add(2, 'Dynamika inna niż u nauczyciela', `U nauczyciela wyraźnie głośniej (w porównaniu z resztą utworu) w taktach: ${r.louder.join(', ')}.`, 'Posłuchaj tych taktów u nauczyciela i zagraj je pełniejszym dźwiękiem. Pozostałe takty możesz zagrać trochę ciszej, żeby kontrast był słyszalny.');
+    else if (r.cmp.stRange < 0.6 * r.cmp.refRange) add(1, 'Za mało różnic w głośności', `U nauczyciela różnica między cichymi a głośnymi taktami to ok. ${fmt(r.cmp.refRange)} dB, u Ciebie ${fmt(r.cmp.stRange)} dB.`, P.fix.dyn);
+    else G.push(['Dynamika jak u nauczyciela', `Kształt głośności zgodny w ${fmt(Math.max(0, r.cmp.dynCorr) * 100)}%.`]);
+  }
+  const tp = r.tempoPct, tName = r.cmp ? 'tempa nauczyciela' : 'docelowego';
+  if (tp < 70) add(1, `Tempo: ${fmt(tp)}% ${tName}`, `Grasz około ${P.unit} = ${fmt(r.bpm * (r.cmp ? 1 : 1))}${r.cmp ? `, a nauczyciel ok. ${P.ref.bpm}` : ''}. To dobry etap nauki, o ile wszystko jest równe.`, `Podnoś tempo o 4 dopiero wtedy, gdy ocena ma co najmniej 85. Ustaw trener tempa od ${Math.round(r.bpm)} do ${Math.min(P.target, Math.round(r.bpm) + 12)}.`);
+  else if (tp > 110) add(2, `Za szybko: ${fmt(tp)}% ${tName}`, `Około ${P.unit} = ${fmt(r.bpm)}, a docelowo ${P.target}. W szybkim tempie najpierw gubi się równość i dynamika.`, `Zwolnij do ${P.unit} = ${P.target} i zagraj z metronomem.`);
+  else G.push(['Tempo', `Około ${fmt(tp)}% ${tName}.`]);
   const stops = r.hes.filter(h => h.type === 'stop'), hes = r.hes.filter(h => h.type === 'hes');
   if (r.hes.length) {
     const bars = r.hes.map(h => h.bar === 'przedtakt' ? 'przedtakt' : h.bar);
@@ -374,17 +501,18 @@ function feedback(r) {
     if (ps.length) add(3, `Pamięć gubi się: ${ps.map(i => P.mem.phrases[i].n.toLowerCase()).join(', ')}`, 'Zawahanie przy grze z pamięci prawie zawsze pokazuje miejsce, którego pamięć nie jest jeszcze pewna.', 'Wróć do tej frazy na poziomie „Początki” i zagraj ją trzy razy, a potem od niej do końca utworu. W mapie pamięci daj jej o jedną gwiazdkę mniej.');
     else G.push(['Z pamięci', `Bez zawahań na poziomie „${LV[r.meta.level][0]}”${r.meta.hints ? `, podpowiedzi: ${r.meta.hints}` : ', bez podpowiedzi'}.`]);
   }
-  if (r.cv > 5 || Math.abs(r.drift) > 8) {
+  if ((!r.cmp && (r.cv > 5 || Math.abs(r.drift) > 8)) || (r.cmp && (r.scores.stab < 85 || r.tempoSegs.length))) {
     const dir = r.drift > 8 ? 'przyspieszasz' : r.drift < -8 ? 'zwalniasz' : '';
-    add(r.cv > 8 ? 3 : 2, dir ? `W trakcie utworu ${dir} (o ${fmt(Math.abs(r.drift))}%)` : `Tempo faluje (wahania ${fmt(r.cv, 1)}%)`, r.tempoSegs.length ? r.tempoSegs.map(s => `takty ${s.from}–${s.to}: ${s.dir > 0 ? 'szybciej' : 'wolniej'} o ${Math.abs(s.pct)}%`).join('; ') + '.' : 'Tempo zmienia się stopniowo przez cały utwór.', `Zagraj z metronomem na ${P.unit} = ${Math.round(r.bpm)}. Potem wyłączaj go co drugą frazę i sprawdzaj, czy po włączeniu jesteś nadal razem.`);
+    add(r.cv > 8 ? 3 : 2, dir ? `W trakcie utworu ${dir} (o ${fmt(Math.abs(r.drift))}%)` : `Tempo faluje (wahania ${fmt(r.cv, 1)}%)`, r.tempoSegs.length ? r.tempoSegs.map(s => `${s.phrase ? s.phrase.toLowerCase() + ' (' : ''}takty ${s.from}–${s.to}${s.phrase ? ')' : ''}: ${s.dir > 0 ? 'szybciej' : 'wolniej'} o ${Math.abs(s.pct)}%${s.phrase ? ' niż reszta, w porównaniu z nauczycielem' : ''}`).join('; ') + '.' : 'Tempo zmienia się stopniowo przez cały utwór.', `Zagraj z metronomem na ${P.unit} = ${Math.round(r.bpm)}. Potem wyłączaj go co drugą frazę i sprawdzaj, czy po włączeniu jesteś nadal razem.`);
   } else G.push(['Stałe tempo', `Wahania tylko ${fmt(r.cv, 1)}%, bez dryfu.`]);
   if (r.gallop) add(2, 'Ósemki „galopują”', 'Na zmianę długa i krótka zamiast równych.', P.fix.gallop);
   else if (r.evenMAD > 9) add(2, `Nierówne ósemki (średnio ±${fmt(r.evenMAD)}%)`, 'Ósemki różnią się długością bardziej, niż słychać to przy uważnym słuchaniu.', P.fix.even);
   else if (!isNaN(r.evenMAD)) G.push(['Równe ósemki', `Średnie odchylenie ±${fmt(r.evenMAD)}%.`]);
   if (!isNaN(r.longShort) && Math.abs(r.longShort - 2) > 0.3) add(2, `Proporcja ćwierćnuta–ósemka ${fmt(r.longShort, 1)} : 1 zamiast 2 : 1`, r.longShort < 2 ? 'Długa nuta jest za krótka i 6/8 zaczyna brzmieć jak triola albo walc.' : 'Długa nuta jest za długa i rytm robi się punktowany, marszowy.', 'Metronom na ósemki i licz „RAZ-i-a”: długa nuta trwa dwa kliki, krótka jeden. Klaszcz rytm taktów 1–2, potem zagraj.');
   else if (!isNaN(r.longShort)) G.push(['Kołysanie 6/8', `Proporcja długa–krótka ${fmt(r.longShort, 1)} : 1.`]);
-  const failed = r.dynChecks.filter(c => !c.ok);
+  const failed = r.cmp ? [] : r.dynChecks.filter(c => !c.ok);
   if (failed.length) add(2, 'Plan dynamiki słabo słyszalny', failed.slice(0, 4).map(c => `t. ${c.bar} (${c.mark} po ${c.prevMark}): ${c.got > 0 ? '+' : ''}${fmt(c.got, 1)} dB`).join('; ') + '.', `${c0(failed[0])} ${P.fix.dyn}`);
+  else if (r.cmp) {}
   else if (r.dynChecks.length) G.push(['Plan dynamiki', `Zmiany ${r.dynChecks.map(c => c.mark).join(', ')} są słyszalne we właściwych miejscach.`]);
   else if (r.dynRange < P.dynTarget * 0.7) add(1, `Mała rozpiętość dynamiki (${fmt(r.dynRange)} dB)`, 'Dźwięki są prawie jednakowo głośne.', P.fix.dyn);
   else G.push(['Dynamika', `Rozpiętość ${fmt(r.dynRange)} dB między cichszymi a głośniejszymi dźwiękami.`]);
@@ -402,17 +530,19 @@ function feedback(r) {
 const c0 = c => c ? (c.want > 0 ? `W takcie ${c.bar} ma być wyraźnie głośniej (${c.mark}), o około ${3 * c.want} dB.` : `W takcie ${c.bar} ma być ciszej (${c.mark}).`) : '';
 
 /* ---------- wyniki ---------- */
-const RC = ['#fa114f', '#a6ff00', '#00d8f0'];
+const RC = ['#fa114f', '#a6ff00', '#00d8f0', '#bf5af2'];
 function render(r) {
   $('res').classList.add('show');
   const s = r.scores, vals = [s.rhythm, s.flow, s.sound], names = ['Rytm', 'Płynność', 'Brzmienie'], subs = ['tempo stałe, ósemki równe', 'bez zatrzymań i zawahań', 'dynamika, czystość, strój'];
-  $('ringsSvg').innerHTML = vals.map((v, i) => { const rr = 88 - i * 22, C = 2 * Math.PI * rr; return `<circle cx="100" cy="100" r="${rr}" fill="none" stroke="${RC[i]}" stroke-opacity=".22" stroke-width="18"/><circle cx="100" cy="100" r="${rr}" fill="none" stroke="${RC[i]}" stroke-width="18" stroke-linecap="round" stroke-dasharray="${C * Math.max(v, 1) / 100} ${C}" transform="rotate(-90 100 100)"/>`; }).join('');
+  if (r.cmp) { vals.push(s.match); names.push('Jak u nauczyciela'); subs.push('te same dźwięki w tych samych taktach'); }
+  const sw = r.cmp ? 13 : 18, gap = r.cmp ? 16 : 22; document.querySelector('.rings').classList.toggle('r4', !!r.cmp);
+  $('ringsSvg').innerHTML = vals.map((v, i) => { const rr = 88 - i * gap, C = 2 * Math.PI * rr; return `<circle cx="100" cy="100" r="${rr}" fill="none" stroke="${RC[i]}" stroke-opacity=".22" stroke-width="${sw}"/><circle cx="100" cy="100" r="${rr}" fill="none" stroke="${RC[i]}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C * Math.max(v, 1) / 100} ${C}" transform="rotate(-90 100 100)"/>`; }).join('');
   $('total').textContent = s.total;
-  const v = s.total >= 90 ? 'Gotowe na lekcję' : s.total >= 75 ? 'Bardzo dobrze' : s.total >= 60 ? 'Dobry kierunek' : 'Wolniej i fragmentami';
+  const v = s.total >= 90 && !(r.hes.length || (r.odd && r.odd.length)) ? 'Gotowe na lekcję' : s.total >= 90 ? 'Bardzo dobrze' : s.total >= 75 ? 'Bardzo dobrze' : s.total >= 60 ? 'Dobry kierunek' : 'Wolniej i fragmentami';
   $('verdict').textContent = v;
   $('verdictSub').textContent = `${P.title} · ${fmt(r.duration / 60, 1)} min · ${P.unit} ≈ ${fmt(r.bpm)}`;
   $('legend').innerHTML = vals.map((x, i) => `<div><i style="background:${RC[i]}"></i><div><div>${names[i]}</div><span>${subs[i]}</span></div><b>${x}</b></div>`).join('');
-  $('chips').innerHTML = [`tempo ${fmt(r.tempoPct)}% celu`, `${r.onsets.length} wykrytych uderzeń`, `ok. ${Math.round(r.barsPlayed)} taktów`].concat(r.meta && r.meta.level ? [`z pamięci: ${LV[r.meta.level][0]}, podpowiedzi ${r.meta.hints || 0}`] : []).map(t => `<span class="chip">${t}</span>`).join('');
+  $('chips').innerHTML = [r.cmp ? `${fmt(r.tempoPct)}% tempa nauczyciela` : `tempo ${fmt(r.tempoPct)}% celu`, `${r.onsets.length} wykrytych uderzeń`, `ok. ${Math.round(r.barsPlayed)} taktów`].concat(r.meta && r.meta.level ? [`z pamięci: ${LV[r.meta.level][0]}, podpowiedzi ${r.meta.hints || 0}`] : []).map(t => `<span class="chip">${t}</span>`).join('');
   const { I, G } = feedback(r);
   const col = ['var(--mute)', 'var(--warn)', 'var(--warn)', 'var(--bad)'];
   $('issues').innerHTML = I.length ? I.slice(0, 6).map(x => `<div class="iss"><div class="ic" style="background:${col[x.sev]}">!</div><div><h4>${esc(x.h)}</h4><p>${esc(x.p)}</p>${x.tip ? `<div class="tip">${esc(x.tip)}</div>` : ''}</div></div>`).join('') : '<p class="empty">Nic istotnego do poprawy w mierzalnych parametrach. Teraz czas na nagranie dla nauczyciela.</p>';
@@ -424,10 +554,30 @@ function render(r) {
   ];
   if (!isNaN(r.longShort)) m.splice(4, 0, ['Długa : krótka', `${fmt(r.longShort, 2)} : 1`, 'cel 2 : 1']);
   $('metrics').innerHTML = m.map(([a, b, c]) => `<div><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('');
-  drawWave(); drawTempo(); drawDyn();
+  drawWave(); drawTempo(); drawDyn(); renderCmp(r);
   sampleReady.then(s => { $('aiCard').hidden = !s; });
 }
 const colorOf = v => { const e = document.createElement('i'); e.style.color = `var(${v})`; $('wave').appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+
+function renderCmp(r) {
+  const c = r.cmp; $('cmpCard').hidden = !c; if (!c) return;
+  $('cmpStats').innerHTML = [['Zgodność dźwięków', `${fmt(c.sim * 100)}%`, 'jak bardzo brzmi jak u nauczyciela'], ['Tempo', `${fmt(c.ratio * 100)}%`, `tempa nauczyciela (${P.unit} ≈ ${P.ref.bpm})`], ['Kształt dynamiki', isNaN(c.dynCorr) ? '—' : `${fmt(Math.max(0, c.dynCorr) * 100)}%`, 'gdzie głośniej, gdzie ciszej'], ['Zagrane takty', `${c.bars.filter(b => b.t !== null).length} z ${c.bars.length}`, P.hasRepeats ? ($('repeats').checked ? 'z powtórkami' : 'bez powtórek') : 'całość']].map(([a, b, d]) => `<div><span>${a}</span><b>${b}</b><small>${d}</small></div>`).join('');
+  const sims = c.bars.filter(b => b.sim !== null).map(b => b.sim).sort((x, y) => x - y), med = sims[sims.length >> 1] || 0;
+  const edge = i => i === 0 || i === c.bars.length - 1;
+  const colr = (b, i) => b.sim === null ? '#c7c7cc' : !edge(i) && r.odd.includes(b.label) && (b.sim < med - 0.18 || b.sim < 0.55) ? '#ff3b30' : b.sim < med - (edge(i) ? 0.2 : 0.08) ? '#ff9f0a' : '#34c759';
+  $('bmap').innerHTML = c.bars.map((b, i) => `<button data-i="${i}" aria-pressed="false" style="background:${colr(b, i)}" title="Takt ${esc(b.label)}${b.sim !== null ? ': ' + fmt(b.sim * 100) + '%' : ''}">${b.label === 'przedtakt' ? 'p' : esc(b.label)}</button>`).join('');
+  $('bsel').innerHTML = '<span class="mute">Wybierz takt, żeby go porównać.</span>';
+}
+$('bmap').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn || !last || !last.cmp) return;
+  const c = last.cmp, i = +btn.dataset.i, b = c.bars[i];
+  $('bmap').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === btn)));
+  const order = P.ref.order(P.hasRepeats && $('repeats').checked), ri = order[i];
+  const r0 = P.ref.bars[ri], r1 = P.ref.bars[ri + 1];
+  $('bsel').innerHTML = `<b>${b.label === 'przedtakt' ? 'Przedtakt' : 'Takt ' + esc(b.label)}</b><span class="mute">${b.sim !== null ? 'zgodność ' + fmt(b.sim * 100) + '%' : 'nie zagrany'}${b.dur && b.rdur ? ` · u Ciebie ${fmt(b.dur, 1)} s, u nauczyciela ${fmt(b.rdur, 1)} s` : ''}</span>${b.t !== null ? '<button class="pill" data-p="me">▶ Ty</button>' : ''}<button class="pill ghost" data-p="ref">▶ Nauczyciel</button>`;
+  $('bsel').querySelector('[data-p="ref"]').addEventListener('click', () => playRefSpan(Math.max(0, r0 - 0.1), r1 + 0.15));
+  const me = $('bsel').querySelector('[data-p="me"]'); if (me) me.addEventListener('click', () => playMineSpan(Math.max(0, b.t - 0.1), b.t + (b.dur || 3) + 0.15));
+});
 function drawWave() {
   const r = last; if (!r) return; const cv = $('waveC'), W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1;
   cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
@@ -452,7 +602,38 @@ $('audio').addEventListener('pause', () => { $('play').textContent = '▶'; });
 $('rate').addEventListener('change', e => { const a = $('audio'); a.playbackRate = +e.target.value; a.preservesPitch = true; a.webkitPreservesPitch = true; });
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 function chart(el, build) { el.innerHTML = '<svg></svg>'; const s = el.firstChild; const d = () => { const W = s.clientWidth, H = s.clientHeight; if (W) s.innerHTML = build(W, H); }; d(); return d; }
+
+function cmpLines(el, rows, keyA, keyB, unit, lo0, hi0) {
+  const vs = rows.flatMap(x => [x[keyA], x[keyB]]).filter(v => isFinite(v)); if (!vs.length) { el.innerHTML = ''; return; }
+  const lo = lo0 ?? Math.floor(Math.min(...vs) - 2), hi = hi0 ?? Math.ceil(Math.max(...vs) + 2);
+  chart(el, (W, H) => {
+    const L = 36, B = 22, n = rows.length, X = i => L + (n < 2 ? 0 : i / (n - 1)) * (W - L - 10), Y = v => 10 + (hi - v) / (hi - lo || 1) * (H - B - 10);
+    const pl = k => rows.map((x, i) => isFinite(x[k]) ? `${X(i)},${Y(x[k])}` : '').filter(Boolean).join(' ');
+    const step = Math.ceil(n / Math.max(4, Math.floor(W / 44)));
+    return [lo, Math.round((lo + hi) / 2), hi].map(v => `<line x1="${L}" x2="${W - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('') +
+      `<polyline fill="none" stroke="#bf5af2" stroke-width="2" stroke-dasharray="5 4" points="${pl(keyB)}"/><polyline fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" points="${pl(keyA)}"/>` +
+      rows.map((x, i) => i % step ? '' : `<text x="${X(i)}" y="${H - 5}" text-anchor="middle">${x.label === 'przedtakt' ? 'p' : esc(x.label)}</text>`).join('') +
+      `<text x="${W - 10}" y="16" text-anchor="end" style="fill:var(--acc);font-weight:600">Ty</text><text x="${W - 34}" y="16" text-anchor="end" style="fill:#bf5af2;font-weight:600">nauczyciel</text>`;
+  });
+}
+function drawTempoCmp() {
+  const c = last.cmp, beats = P.met.beats, ok = c.bars.filter((b, i) => b.label !== 'przedtakt' && b.dur > 0 && b.rdur > 0 && i > 0 && i < c.bars.length - 1);
+  const rows = ok.map(b => ({ label: b.label, a: 60 * beats / b.dur, b: 60 * beats / b.rdur }));
+  document.querySelector('#tempoFig').closest('.card').querySelector('h3').textContent = 'Tempo w taktach: Ty i nauczyciel';
+  cmpLines($('tempoFig'), rows, 'a', 'b');
+  $('tempoNote').textContent = `${P.unit} na minutę w każdym takcie. Gdy obie linie mają podobny kształt, zwalniasz i przyspieszasz w tych samych miejscach co nauczyciel.`;
+}
+function drawDynCmp() {
+  const c = last.cmp, ok = c.bars.filter(b => b.db !== null && b.rdb !== null);
+  const ma = ok.reduce((s, b) => s + b.db, 0) / (ok.length || 1), mb = ok.reduce((s, b) => s + b.rdb, 0) / (ok.length || 1);
+  const rows = ok.map(b => ({ label: b.label, a: b.db - ma, b: b.rdb - mb }));
+  $('dynTitle').textContent = 'Dynamika w taktach: Ty i nauczyciel';
+  cmpLines($('dynFig'), rows, 'a', 'b');
+  $('dynNote').textContent = 'Głośność taktu względem średniej całego nagrania (w dB). Linie powinny iść w górę i w dół razem.';
+}
 function drawTempo() {
+  if (last && last.cmp) return drawTempoCmp();
+  document.querySelector('#tempoFig').closest('.card').querySelector('h3').textContent = 'Tempo w czasie';
   const r = last, pts = r.curve.filter((_, i) => i % 2 === 0);
   const vs = pts.map(p => p[1]).concat([P.target]), lo = Math.floor(Math.min(...vs) * 0.92), hi = Math.ceil(Math.max(...vs) * 1.06), t0 = pts[0][0], t1 = pts[pts.length - 1][0] || t0 + 1;
   chart($('tempoFig'), (W, H) => {
@@ -466,6 +647,7 @@ function drawTempo() {
   $('tempoNote').textContent = `Linia przerywana to tempo docelowe. Płaska linia oznacza stałe tempo, a linia wznosząca się przyspieszanie.`;
 }
 function drawDyn() {
+  if (last && last.cmp) return drawDynCmp();
   const r = last, bl = r.barLv; if (!bl.length) { $('dynFig').innerHTML = ''; return; }
   const lvl = no => { if (!P.dyn) return null; let lv = P.dyn[0][1]; for (const [b, l] of P.dyn) if (no >= b) lv = l; return lv; };
   const lo = Math.min(...bl.map(b => b.db)) - 2, hi = Math.max(...bl.map(b => b.db)) + 1;
@@ -492,7 +674,7 @@ const sampleReady = (window.claude && window.claude.use) ? window.claude.use('sa
 $('aiBtn').addEventListener('click', async () => {
   const s = await sampleReady; if (!s || !last) return;
   const r = last, { I, G } = feedback(r);
-  const data = { utwor: `${P.composer} — ${P.title} (${P.sub})`, metrum: P.facts[0][1], tempo_docelowe: P.target, wynik: r.scores, tempo: Math.round(r.bpm), procent_celu: Math.round(r.tempoPct), wahania_tempa_proc: +r.cv.toFixed(1), dryf_proc: +r.drift.toFixed(1), odcinki_tempa: r.tempoSegs, rownosc_osemek_proc: +(r.evenMAD || 0).toFixed(1), galop: r.gallop, proporcja_dluga_krotka: isNaN(r.longShort) ? null : +r.longShort.toFixed(2), zawahania: r.hes.map(h => ({ takt: h.bar, typ: h.type, s: +h.len.toFixed(2) })), dynamika_rozpietosc_db: +r.dynRange.toFixed(1), kontrole_dynamiki: r.dynChecks, akcenty: r.spikes.map(x => x.bar), stroj_centy: isNaN(r.tuneOff) ? null : Math.round(r.tuneOff), poza_tonacja_proc: isNaN(r.oob) ? null : Math.round(r.oob), problemy: I.map(x => x.h), mocne_strony: G.map(x => x[0]) };
+  const data = { utwor: `${P.composer} — ${P.title} (${P.sub})`, metrum: P.facts[0][1], tempo_docelowe: P.target, wynik: r.scores, tempo: Math.round(r.bpm), procent_celu: Math.round(r.tempoPct), wahania_tempa_proc: +r.cv.toFixed(1), dryf_proc: +r.drift.toFixed(1), odcinki_tempa: r.tempoSegs, rownosc_osemek_proc: +(r.evenMAD || 0).toFixed(1), galop: r.gallop, proporcja_dluga_krotka: isNaN(r.longShort) ? null : +r.longShort.toFixed(2), zawahania: r.hes.map(h => ({ takt: h.bar, typ: h.type, s: +h.len.toFixed(2) })), dynamika_rozpietosc_db: +r.dynRange.toFixed(1), kontrole_dynamiki: r.dynChecks, akcenty: r.spikes.map(x => x.bar), stroj_centy: isNaN(r.tuneOff) ? null : Math.round(r.tuneOff), poza_tonacja_proc: isNaN(r.oob) ? null : Math.round(r.oob), problemy: I.map(x => x.h), mocne_strony: G.map(x => x[0]), porownanie_z_nauczycielem: r.cmp ? { zgodnosc_proc: Math.round(r.cmp.sim * 100), tempo_wzgledem_nauczyciela_proc: Math.round(r.cmp.ratio * 100), takty_inne_niz_u_nauczyciela: r.odd, takty_gdzie_nauczyciel_glosniej: r.louder } : null };
   const prompt = `Jesteś wybitnym nauczycielem gitary klasycznej. Uczeń (dorosły) ćwiczy utwór i wgrał nagranie. Poniżej pomiary z automatycznej analizy (przybliżone, numery taktów szacowane), opis utworu i dopiski jego nauczyciela.\n\nOPIS UTWORU: ${P.lead}\nKLUCZOWE ZASADY: ${P.keys.map(k => k[0] + ': ' + k[1]).join(' | ')}\nDOPISKI NAUCZYCIELA: ${P.marks.map(m => m[0] + ' = ' + m[1]).join(' | ')}\nWSKAZÓWKI DO TAKTÓW: ${P.bars.map(b => b.r + ': ' + b.d).join(' | ')}\n\nPOMIARY (JSON): ${JSON.stringify(data)}\n\nNapisz po polsku, zwracając się do ucznia na „ty”, maksymalnie 180 słów, zwykłym tekstem bez nagłówków i bez markdown: 1) jedno zdanie, co brzmi dobrze; 2) dwie najważniejsze rzeczy do poprawy z konkretnym ćwiczeniem na najbliższe 15 minut (tempo metronomu, które takty, ile powtórzeń), powiązane z dopiskami nauczyciela; 3) jedno zdanie, kiedy podnieść tempo. Nie wymyślaj nut, których nie znasz. Pamiętaj, że pomiary są przybliżone.`;
   $('aiBtn').disabled = true; $('aiOut').textContent = 'Myślę…';
   try { const out = await s(prompt, { modelTier: 'default', onText: ({ text }) => { $('aiOut').textContent = text; } }); $('aiOut').textContent = out.text; }

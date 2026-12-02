@@ -229,3 +229,24 @@ dialog button{border:0;background:#1d1d1f;color:#fff;border-radius:980px;padding
 .bkb summary{cursor:pointer;font-size:15px;color:var(--acc);padding:6px 0}
 .bkb textarea{width:100%;font:14px/1.4 ui-monospace,Menlo,monospace;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px}
 @media(max-width:860px){.bk{grid-template-columns:minmax(0,1fr)}}
+
+/* wzorzec nauczyciela */
+.refbar{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;background:var(--card);border-radius:18px;padding:12px 16px;margin-bottom:8px;box-shadow:0 0 0 1px var(--line)}
+.refbar .icon{background:var(--acc)}
+.rt2{display:grid;line-height:1.2}
+.rt2 b{font-size:16px}
+.rt2 span{font-size:13px;font-variant-numeric:tabular-nums}
+.refno{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--acc);min-width:5.5em;font-variant-numeric:tabular-nums}
+.refnote{font-size:13px;margin:0 0 18px}
+#scoreBox .cur,#scoreBox .cur *,#recScore .cur,#recScore .cur *{fill:var(--acc)!important}
+.sysmark{position:absolute;left:0;right:0;border:3px solid var(--acc);border-radius:10px;pointer-events:none}
+.gdot{fill:#aeaeb2}
+.gcount{font:600 12px -apple-system,BlinkMacSystemFont,Inter,sans-serif;fill:#8e8e93}
+.bmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.bmap button{height:44px;border:0;border-radius:10px;font:600 14px inherit;color:#fff;cursor:pointer;font-variant-numeric:tabular-nums}
+.bmap button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.bsel{margin-top:14px;min-height:44px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px}
+.bsel .pill{min-height:36px;padding:0 14px;font-size:14px}
+@media(max-width:600px){.refbar .row{margin-left:0}.refno{font-size:18px;min-width:auto}}
+.rings.r4 .c b{font-size:clamp(32px,4.5vw,40px)}
+.rings.r4 .c span{display:none}
