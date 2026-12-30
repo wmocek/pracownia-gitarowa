@@ -442,3 +442,8 @@ PIECES.bowers.ref = { file: 'nagrania/bowers.mp3', bpm: 46, bars: [1.974, 4.458,
 PIECES.giuliani.ref.stats = {"cv": 4.5, "even": 8.5, "gallop": false, "drift": -2.8, "dyn": 16.5, "spm": 3, "gap": 2};
 PIECES.sor.ref.stats = {"cv": 6.8, "even": 5.1, "gallop": false, "drift": -0.4, "dyn": 17, "spm": 1.6, "gap": 0};
 PIECES.bowers.ref.stats = {"cv": 4.9, "even": 5.2, "gallop": false, "drift": -9.5, "dyn": 14.9, "spm": 8.3, "gap": 0};
+
+/* Horecki nie ma jeszcze nagrania nauczyciela: do sprawdzianu z pamięci służy wzorzec wygenerowany komputerowo z czytelnych nut
+   (tempo ♩. = 60, bez powtórek). Takt 8 to drugie zakończenie razem z przedtaktem do taktu 9. */
+PIECES.horecki.tpl = { file: 'nagrania/horecki-wzor.mp3', bars: [0.6, 0.933, 2.933, 4.933, 6.933, 8.933, 10.933, 12.933, 14.933, 16.933, 18.933, 20.933, 22.933, 24.933, 26.933, 28.933, 30.933, 32.267],
+  labels: ['przedtakt', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16'], mm: [0, 1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 13, 14, 15, 16, 17, 18] };

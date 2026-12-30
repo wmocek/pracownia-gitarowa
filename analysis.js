@@ -63,7 +63,7 @@ const GA = (() => {
     const g = 0.9 / pk; const y = new Float32Array(x.length); for (let i = 0; i < x.length; i++) y[i] = x[i] * g;
 
     const nF = Math.floor((y.length - N) / HOP) + 1;
-    if (nF < 200) throw new Error('Nagranie jest za krótkie — potrzeba co najmniej kilku sekund gry.');
+    if (nF < (opts.short ? 60 : 200)) throw new Error(opts.short ? 'Nagranie jest za krótkie — zagraj co najmniej jeden pełny takt.' : 'Nagranie jest za krótkie — potrzeba co najmniej kilku sekund gry. Jeśli to jeden takt, wybierz „Wybrane takty” w polu „Co nagrałeś”.');
     const win = new Float64Array(N).map((_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1)));
     const re = new Float64Array(N), im = new Float64Array(N), H = N / 2;
     const db = new Float32Array(nF), flux = new Float32Array(nF), M = new Float32Array(nF * H);
@@ -109,7 +109,7 @@ const GA = (() => {
       }
     }
     await tick(0.55);
-    if (on.length < 12) throw new Error('Wykryto zbyt mało dźwięków. Sprawdź, czy nagranie zawiera grę i nie jest zbyt ciche lub zaszumione.');
+    if (on.length < (opts.short ? 3 : 12)) throw new Error('Wykryto zbyt mało dźwięków. Sprawdź, czy nagranie zawiera grę i nie jest zbyt ciche lub zaszumione.');
     const T = on.map(v => (v.f * HOP + N / 2) / SR);
     const L = on.map(v => { let m = -200; for (let j = v.f; j < Math.min(nF, v.f + 7); j++) m = Math.max(m, db[j]); return m; });
 
@@ -166,7 +166,7 @@ const GA = (() => {
 
     // pozycja w taktach (liczenie ósemek)
     const epbar = P.epbar, maxG = P.maxGap;
-    const posE = [P.startPos]; const nq = [0];
+    const posE = [opts.startPos ?? P.startPos]; const nq = [0];
     for (let k = 1; k < T.length; k++) {
       const n = clamp(Math.round((T[k] - T[k - 1]) / El[k - 1]), 1, maxG);
       nq.push(n); posE.push(posE[k - 1] + n);
@@ -294,7 +294,7 @@ const GA = (() => {
     const hesW = hes.reduce((s, h) => s + (h.type === 'stop' ? 2 : 1), 0) / minutes;
     let sFlow = clamp(100 - hesW * 11 - Math.max(0, Math.abs(drift) - 5) * 2.5 - tempoSegs.length * 6, 0, 100);
     const sDyn = clamp(dynRange / P.dynTarget * 100, 30, 100) - dynChecks.filter(c => !c.ok).length * 6;
-    const sClean = clamp(100 - spikes.length / minutes * 4 - Math.max(0, gapPct - P.gapOk) * 1.5, 0, 100);
+    const sClean = dur < 10 ? 90 : clamp(100 - spikes.length / minutes * 4 - Math.max(0, gapPct - P.gapOk) * 1.5, 0, 100);
     const sTune = isNaN(tuneOff) ? 75 : clamp(100 - Math.max(0, Math.abs(tuneOff) - 10) * 2 - Math.max(0, tuneSpread - 14) * 2 - Math.max(0, oob - 12) * 1.2, 0, 100);
     const sSound = (clamp(sDyn, 0, 100) + sClean + sTune) / 3;
     sRhythm = clamp(sRhythm, 0, 100);
@@ -358,11 +358,11 @@ const GA = (() => {
   }
   // ref: { ch (chroma of reference), bars: [t...], order: [refBarIdx...], labels: [...] }
   async function compare(x, ref, tick = async () => {}) {
-    const S = await chroma(x, v => tick(0.5 * v));
+    const S = ref.S || await chroma(x, v => tick(0.5 * v));
     // przytnij ciszę na początku i końcu
     let mx = -200; for (let f = 0; f < S.n; f++) mx = Math.max(mx, S.E[f]);
     let s0 = 0, s1 = S.n - 1; while (s0 < S.n - 1 && S.E[s0] < mx - 35) s0++; while (s1 > s0 && S.E[s1] < mx - 35) s1--;
-    const nA = s1 - s0 + 1; if (nA < 20) throw new Error('Za krótkie nagranie do porównania.');
+    const nA = s1 - s0 + 1; if (nA < (ref.minFrames || 20)) throw new Error('Za krótkie nagranie do porównania.');
     const A = S.C.subarray(s0 * 12, (s1 + 1) * 12);
     // sklej wzorzec w kolejności taktów wykonania
     const R = ref.ch, hop = R.hop, rf = t => Math.max(0, Math.min(R.n - 1, Math.round(t / hop)));
@@ -404,13 +404,47 @@ const GA = (() => {
     return { sim: simAll, bars, dynCorr, refRange, stRange, ratio, barOf, labels: ref.labels, coverage: played.length / nb };
   }
 
+  /* Sprawdzian z pamięci: czy zagrano wybraną linię i które takty brzmią inaczej.
+     src = { ch, bars, labels }, lines = indeksy taktów wzorca dla każdej linii, ti = linie do sprawdzenia (kolejne). */
+  async function quiz(x, src, lines, ti, opt = {}) {
+    const S = await chroma(x), mf = opt.minFrames || 20;
+    const mk = o => ({ ch: src.ch, bars: src.bars, order: o, labels: o.map(i => src.labels[i]), center: 0.7, S, minFrames: mf });
+    const c = await compare(x, mk(ti.flatMap(i => lines[i]))), margin = opt.margin ?? 0.02, oMax = opt.otherBelow ?? 2;
+    let other = null;
+    if (ti.length === 1 && c.sim < oMax) for (let j = 0; j < lines.length; j++) {
+      if (j === ti[0] || lines[j].join() === lines[ti[0]].join()) continue;
+      try { const d = await compare(x, mk(lines[j])); if (d.sim > c.sim + margin && (!other || d.sim > other.sim)) other = { j, sim: d.sim }; } catch (e) {}
+    }
+    const played = c.bars.filter(b => b.t !== null && b.sim !== null), sims = played.map(b => b.sim).sort((a, b) => a - b), med = sims[sims.length >> 1] || 0;
+    const floor = opt.floor ?? 0.65, drop = opt.drop ?? 0.12;
+    const bars = c.bars.map(b => Object.assign({}, b, { st: b.t === null || b.sim === null ? 'miss' : b.sim < Math.max(floor, med - drop) ? 'bad' : 'ok' }));
+    const tm = bars.filter(b => b.st !== 'miss' && b.dur > 0 && b.rdur > 0), rs = tm.map(b => b.rdur / b.dur).sort((a, b) => a - b), ratio = rs[rs.length >> 1] || 1;
+    tm.forEach((b, i) => { if (i === tm.length - 1) return; const exp = b.rdur / ratio, d = b.dur - exp; if (i === 0 ? d > Math.max(1.5, exp * 0.6) : d > Math.max(0.8, exp * 0.4)) b.hes = d; });
+    return { sim: c.sim, cov: c.coverage, bars, other, ratio, med };
+  }
+
+  /* Śledzenie na żywo: gdzie w utworze jest grający (ostatnie sekundy nagrania vs wzorzec).
+     Najpierw szuka blisko poprzedniej pozycji, a gdy tam nie pasuje, w całym utworze (np. po powtórce). */
+  async function follow(x, src, order, cur) {
+    const S = await chroma(x);
+    let mx = -200; for (let f = 0; f < S.n; f++) mx = Math.max(mx, S.E[f]);
+    let z = S.n - 1; while (z > 0 && S.E[z] < mx - 30) z--;
+    if (mx < -62 || (S.n - 1 - z) * S.hop > 1.6) return null; // cisza: zostaw pozycję
+    const run = async o => { const c = await compare(x, { ch: src.ch, bars: src.bars, order: o, labels: o.map(i => src.labels[i]), center: 0.7, S, minFrames: 12 }); let k = -1, t = -1; c.bars.forEach((b, i) => { if (b.t !== null && b.t >= t) { t = b.t; k = i; } }); return k < 0 ? null : { idx: o[k], sim: c.sim }; };
+    try {
+      { const p = Math.max(0, order.indexOf(cur)); { const w = order.slice(Math.max(0, p - 2), p + 5); const r = await run(w); if (r && r.sim >= 0.74) return r; } }
+      const r = await run(order); return r && r.sim >= 0.78 ? r : null;
+    } catch (e) { return null; }
+  }
+
   /* Ocena względem nauczyciela: progi z jego nagrania, zawahania i tempo fraz z dopasowania takt po takcie. */
-  function rescore(r, c, st, P) {
+  function rescore(r, c, st, P, frag = false) {
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
     const bars = c.bars.filter(b => b.t !== null && b.dur > 0 && b.rdur > 0);
     // zawahania: takt trwa dużo dłużej, niż wynika z tempa ucznia i proporcji nauczyciela
     const hes = [], T = r.onsets, iois = T.slice(1).map((t, i) => t - T[i]).sort((a, b) => a - b), medI = iois[iois.length >> 1] || 0.4;
-    bars.forEach((b, i) => {
+    if (frag && bars.length <= 2) hes.push(...r.hes);
+    else bars.forEach((b, i) => {
       if (i === 0 || i === bars.length - 1) return;
       const exp = b.rdur / c.ratio;
       let gap = 0, gt = b.t;
@@ -427,7 +461,8 @@ const GA = (() => {
     });
     // takty brzmiące inaczej
     const sims = bars.filter(b => b.sim !== null).map(b => b.sim).sort((a, b) => a - b), med = sims.length ? sims[sims.length >> 1] : 0;
-    const odd = bars.filter((b, i) => b.sim !== null && i > 0 && i < bars.length - 1 && (b.sim < med - 0.18 || b.sim < 0.55)).map(b => b.label);
+    const odd = frag ? bars.filter((b, i) => b.sim !== null && ((i > 0 && i < bars.length - 1) || bars.length <= 3) && b.sim < 0.75).map(b => b.label)
+      : bars.filter((b, i) => b.sim !== null && i > 0 && i < bars.length - 1 && (b.sim < med - 0.18 || b.sim < 0.55)).map(b => b.label);
     // dynamika względem nauczyciela: najwięcej brakuje tam, gdzie nauczyciel jest głośniej
     const ds = bars.filter((b, i) => b.db !== null && b.rdb !== null && i > 0 && i < bars.length - 1), ms = mean(ds.map(b => b.db)), mr = mean(ds.map(b => b.rdb));
     const louder = ds.map(b => ({ label: b.label, d: (b.rdb - mr) - (b.db - ms) })).filter(x => x.d > 4).sort((a, b) => b.d - a.d).slice(0, 4).map(x => x.label);
@@ -440,18 +475,19 @@ const GA = (() => {
     const sShape = isNaN(c.dynCorr) ? 60 : clamp((c.dynCorr - 0.1) / 0.6 * 100, 0, 100);
     const sRange = clamp(c.stRange / Math.max(3, 0.7 * c.refRange) * 100, 0, 100);
     const sDyn = (sShape + sRange) / 2;
-    const sClean = clamp(100 - Math.max(0, r.spikes.length / minutes - (st.spm * 1.5 + 2)) * 4 - Math.max(0, r.gapPct - Math.max(P.gapOk, st.gap + 10)) * 1.5, 0, 100);
+    const sClean = clamp(100 - Math.max(0, r.spikes.length / minutes - (st.spm * 1.5 + 2)) * (r.duration < 10 ? 0 : 4) - (r.duration < 10 ? 0 : Math.max(0, r.gapPct - Math.max(P.gapOk, st.gap + 10)) * 1.5), 0, 100);
     const sTune = r.scores.tune;
     const sSound = (sDyn + sClean + sTune) / 3;
     const sMatch = clamp((c.sim - 0.70) / 0.22 * 100 - odd.length * 12, 0, 100);
     let total = Math.round(0.28 * sRhythm + 0.22 * sFlow + 0.2 * sSound + 0.3 * sMatch);
-    r.mismatch = c.sim < 0.8 || c.coverage < 0.25;
+    r.mismatch = c.sim < 0.8 || (!frag && c.coverage < 0.25);
     if (r.mismatch) total = Math.min(total, 40);
-    r.hes = hes; r.tempoSegs = segs; r.odd = odd; r.louder = louder; r.cmp = c;
-    r.tempoPct = c.ratio * 100;
+    r.hes = hes; r.tempoSegs = frag ? [] : segs; r.odd = odd; r.louder = frag ? [] : louder; r.cmp = c;
+    r.tempoPct = frag ? r.bpm / (P.ref ? P.ref.bpm : P.target) * 100 : c.ratio * 100;
+    if (frag) c.ratio = r.tempoPct / 100;
     r.scores = Object.assign(r.scores, { rhythm: Math.round(sRhythm), flow: Math.round(sFlow), sound: Math.round(sSound), stab: Math.round(sStab), even: Math.round(sEven), dyn: Math.round(sDyn), clean: Math.round(sClean), match: Math.round(sMatch), total });
     return r;
   }
-  return { analyze, SR, median, yin, chroma, compare, rescore };
+  return { analyze, SR, median, yin, chroma, compare, rescore, quiz, follow };
 })();
 if (typeof module !== 'undefined') module.exports = GA;

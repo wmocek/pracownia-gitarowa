@@ -96,6 +96,7 @@ W sekcji **Nuty i nauka na pamięć**:
   - Początki (widać tylko pierwszy takt każdej frazy),
   - Pusto (same pięciolinie),
   - Bez nut (tylko mapa fraz).
+  - Własne: uczeń sam wybiera, co zakryć. W czytelnych nutach klika pojedyncze nuty albo całe takty (jest też rząd numerów taktów do szybkiego wyboru). Na zdjęciu oryginału przeciąga palcem lub myszką, żeby zasłonić dowolny fragment. „Gotowe, zakryj” chowa wybrane miejsca, „Zmień wybór” wraca do edycji, „Odkryj wszystko” czyści wybór. Wybór zapisuje się osobno dla każdego utworu i trafia do kopii postępów.
 
   Na zdjęciach nut poziomy działają przez zakrywanie linii. Kliknięcie zakrytego fragmentu odsłania go na 2 sekundy.
 - **Pokaż, ile nut jest zakrytych.** W zakrytych taktach pojawiają się szare kropki, po jednej na każdą nutę, bez wysokości dźwięku, oraz liczba nut nad taktem. Na zdjęciach liczba nut jest podana na zasłonie. Opcja działa dla utworów z czytelnymi nutami: Giuliani, Horecki i Sor.
@@ -109,6 +110,24 @@ W sekcji **Nuty i nauka na pamięć**:
 W trybie nagrywania też można wybrać poziom pamięci, a przycisk **Podpowiedź (3 s)** na chwilę pokazuje wszystkie nuty. Ocena nagrania z pamięci wskazuje, w której frazie pamięć się gubi, i liczy podpowiedzi.
 
 Postęp (gwiazdki, serie, poziomy) zapisuje się w pamięci przeglądarki, osobno na każdym urządzeniu.
+
+## Sprawdzian z pamięci
+
+Karta „Sprawdzian z pamięci” pod nutami. Uczeń wybiera linię albo klika „Losowa”. Nuty tej linii znikają, uczeń gra ją z pamięci (nagrywa się na stronie albo wgrywa plik), a strona sprawdza takt po takcie:
+- czy to ta linia, a nie inna (np. „To brzmi jak fraza 3, a nie fraza 2”),
+- które takty brzmią inaczej niż we wzorcu (czerwone), których nie słychać (szare), gdzie było zatrzymanie (pomarańczowe),
+- po kliknięciu „Pokaż nuty” te same kolory są w nutach, a kliknięcie taktu odtwarza go u wzorca.
+
+Zaliczona linia bez podglądania daje gwiazdkę w mapie pamięci. „Następna linia” prowadzi dalej, a po ostatniej linii jest „Cały utwór”.
+Wzorcem są nagrania nauczyciela (Giuliani, Sor, Bowers). Horecki nie ma jeszcze nagrania, więc wzorcem jest plik `nagrania/horecki-wzor.mp3` wygenerowany komputerowo z czytelnych nut; ocena jest tam mniej pewna. Gdy będzie nagranie nauczyciela, warto je dodać.
+
+## Takt po takcie z pamięci
+
+W „Sprawdzianie z pamięci” jest przycisk „Takt po takcie”. Strona zakrywa jeden takt (ramka pokazuje, który), a uczeń gra go z pamięci. Po „Start: słuchaj mnie” nie trzeba niczego klikać: strona sama słyszy początek i koniec gry, sprawdza takt z nagraniem nauczyciela, a po dobrym takcie przechodzi do następnego, od początku do końca utworu. Nuty same przewijają się do zakrytego taktu. Po „Za każdym razem od początku do tego taktu” trzeba zagrać wszystko od pierwszego taktu. Zaliczone takty świecą się na zielono (zapisane w przeglądarce). W Bowersie (tylko zdjęcie nut) zakrywa się cała linia z tym taktem.
+
+## Nuty przewijają się same
+
+W trybie „Nagrywaj z nutami na ekranie” strona słucha gry i porównuje ją na bieżąco z nagraniem nauczyciela (dla Horeckiego z wzorcem z nut). Podświetla takt, który jest grany, i przewija nuty, żeby był widoczny. Po powtórce sama wraca na początek. Można to wyłączyć polem „Nuty przewijają się same”.
 
 ## Żeby postępy nie znikały
 
@@ -136,6 +155,16 @@ Przycisk **● Nagrywaj z nutami** (w nagłówku utworu, w sekcji Nuty i w sekcj
 - Ekran nie gaśnie w trakcie gry, jeśli przeglądarka na to pozwala (Wake Lock: Chrome, Safari od iOS 16.4).
 
 Jeśli mikrofon jest niedostępny, nuty i tak zostają na ekranie. Możesz wtedy nagrywać się telefonem i wgrać plik później.
+
+## Ocena fragmentu, np. jednego taktu
+
+W sekcji **Oceń nagranie** pole **Co nagrałeś** ma trzy możliwości:
+
+- **Cały utwór albo fragment (rozpoznam sam)**: strona sama znajduje w nagraniu nauczyciela miejsce, które zostało zagrane. Działa dla utworów z nagraniem nauczyciela.
+- **Jedna fraza**: wybierz ją z listy.
+- **Wybrane takty**: wpisz „od” i „do”. Dla jednego taktu wpisz ten sam numer w oba pola.
+
+Przy fragmencie strona porównuje dokładnie te takty z tymi samymi taktami u nauczyciela. Jeśli zagrany fragment nie pasuje do wybranego numeru taktu, pojawia się ostrzeżenie. Wystarczy około 2 sekund gry. Utwór bez nagrania nauczyciela (Horecki) jest oceniany tylko pod kątem tempa, równości i płynności.
 
 ## Jak używać oceny nagrania
 
